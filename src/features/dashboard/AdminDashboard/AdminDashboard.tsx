@@ -17,6 +17,10 @@ import {
   BriefcaseBusiness,
   ShoppingBag,
   Crown,
+  UserRound,
+  ReceiptText,
+  Settings,
+  LifeBuoy,
 } from "lucide-react";
 import { Link, Navigate, useLocation } from "react-router-dom";
 import { useAuthSession } from "../../auth/auth-store";
@@ -34,6 +38,11 @@ import { AdminMentorApprovalPage } from "../../mentors/AdminMentorApprovalPage";
 import { AdminCommercePage } from "./AdminCommercePage";
 import { AdminRevenueSharingPage } from "../../revenue-sharing/AdminRevenueSharingPage";
 import { AdminGdsWithdrawalsPage } from "../../wallet/AdminGdsWithdrawalsPage";
+import { StudentProfilePage } from "../StudentDashboard/StudentProfilePage";
+import { BillingPage } from "../../account/BillingPage";
+import { OrderDetailPage } from "../../commerce/OrderDetailPage";
+import { AccountSettingsPage } from "../../account/AccountSettingsPage";
+import { SupportPage } from "../../requests/SupportPage";
 import "./AdminDashboard.css";
 
 export const adminSidebarItems = [
@@ -76,7 +85,19 @@ export const adminSidebarItems = [
   { label: "Cố vấn", path: "/admin/dashboard/mentors", icon: UsersRound },
 ];
 
+const adminAccountItems = [
+  { label: "Hồ sơ", english: "Profile", path: "/profile", icon: UserRound },
+  { label: "Thanh toán", english: "Billing", path: "/billing", icon: ReceiptText },
+  { label: "Cài đặt", english: "Settings", path: "/settings", icon: Settings },
+  { label: "Hỗ trợ", english: "Support", path: "/support", icon: LifeBuoy },
+];
+
 export type AdminDashboardView =
+  | "profile"
+  | "billing"
+  | "billing-order"
+  | "settings"
+  | "support"
   | "requests"
   | "platform-settings"
   | "gds-withdrawals"
@@ -97,6 +118,12 @@ export type AdminDashboardView =
   | "unavailable";
 
 export function getAdminDashboardView(pathname: string): AdminDashboardView {
+  const path = pathname.replace(/\/$/, "");
+  if (path === "/profile") return "profile";
+  if (path === "/billing") return "billing";
+  if (/^\/billing\/orders\/[^/]+$/.test(path)) return "billing-order";
+  if (path === "/settings") return "settings";
+  if (path === "/support") return "support";
   if (/^\/admin\/dashboard\/requests\/?$/.test(pathname)) return 'requests';
   if (/^\/admin\/dashboard\/platform-settings\/?$/.test(pathname)) return 'platform-settings';
   if (/^\/admin\/dashboard\/gds-withdrawals\/?$/.test(pathname)) return "gds-withdrawals";
@@ -140,7 +167,17 @@ export function AdminDashboard() {
   const pageView = getAdminDashboardView(location.pathname);
   let pageContent: ReactNode;
 
-  if (pageView === 'requests') {
+  if (pageView === "profile") {
+    pageContent = <StudentProfilePage />;
+  } else if (pageView === "billing") {
+    pageContent = <BillingPage />;
+  } else if (pageView === "billing-order") {
+    pageContent = <OrderDetailPage />;
+  } else if (pageView === "settings") {
+    pageContent = <AccountSettingsPage />;
+  } else if (pageView === "support") {
+    pageContent = <SupportPage />;
+  } else if (pageView === 'requests') {
     pageContent = <AdminRequestsPage />;
   } else if (pageView === 'platform-settings') {
     pageContent = <AdminPlatformSettingsPage />;
@@ -192,23 +229,9 @@ export function AdminDashboard() {
         <nav className="admin-dashboard__nav">
           {adminSidebarItems.map((item) => {
             const Icon = item.icon;
-            const isActive = item.path === location.pathname ||
-              (item.path === "/admin/dashboard" && pageView === "home") ||
-              (item.path === "/admin/dashboard/users" &&
-                pageView === "users") ||
-              (item.path === "/admin/dashboard/audit-logs" &&
-                pageView === "audit-logs") ||
-              (item.path === "/admin/dashboard/moderation" &&
-                pageView === "moderation") ||
-              (item.path === "/admin/dashboard/vouchers" &&
-                pageView === "vouchers") ||
-              (item.path === "/admin/dashboard/scholarships" &&
-                pageView === "scholarships") ||
-              (item.path === "/admin/dashboard/tmi" && pageView === "tmi") ||
-              (item.path === "/admin/dashboard/commerce" && pageView === "commerce") ||
-              (item.path === "/admin/dashboard/membership" && pageView === "membership") ||
-              (item.path === "/admin/dashboard/jobs" && pageView === "jobs");
-            const navActive = (item.path === '/admin/dashboard/receipt-review' && pageView === 'receipt-review') || isActive || (item.path === "/admin/dashboard/job-applications" && pageView === "job-applications") || (item.path === "/admin/dashboard/mentors" && pageView === "mentors");
+            const itemView = getAdminDashboardView(item.path);
+            const navActive = item.path !== "/" &&
+              itemView !== "unavailable" && itemView === pageView;
 
             return (
               <Link
@@ -217,6 +240,7 @@ export function AdminDashboard() {
                     ? "admin-dashboard__nav-link admin-dashboard__nav-link--active"
                     : "admin-dashboard__nav-link"
                 }
+                aria-current={navActive ? "page" : undefined}
                 key={item.path}
                 to={item.path}
               >
@@ -224,6 +248,20 @@ export function AdminDashboard() {
                 <span>{t(item.label)}</span>
               </Link>
             );
+          })}
+        </nav>
+
+        <nav className="admin-dashboard__nav admin-dashboard__account-nav" aria-label={t("Tài khoản cá nhân", "Personal account")}>
+          <span className="admin-dashboard__account-label">{t("Tài khoản cá nhân", "Personal account")}</span>
+          {adminAccountItems.map(item => {
+            const Icon = item.icon;
+            const active = getAdminDashboardView(item.path) === pageView ||
+              (item.path === "/billing" && pageView === "billing-order");
+            return <Link key={item.path} to={item.path}
+              aria-current={active ? "page" : undefined}
+              className={active ? "admin-dashboard__nav-link admin-dashboard__nav-link--active" : "admin-dashboard__nav-link"}>
+              <Icon aria-hidden="true" /><span>{t(item.label, item.english)}</span>
+            </Link>;
           })}
         </nav>
 

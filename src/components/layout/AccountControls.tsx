@@ -1,5 +1,5 @@
 import { useEffect, useRef, type ReactNode } from "react";
-import { Check, ChevronDown, Globe2, LogOut, ReceiptText, Settings, ShoppingCart, UserRound, Wallet } from "lucide-react";
+import { Check, ChevronDown, Globe2, LayoutDashboard, LogOut, ReceiptText, Settings, ShoppingCart, UserRound, Wallet } from "lucide-react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useAuthSession, clearAuthSession } from "../../features/auth/auth-store";
 import { usePlatform } from "../../features/platform/PlatformProvider";
@@ -33,6 +33,7 @@ export function AccountDropdown({ children }: { children?: ReactNode }) {
   useDismissMenu(details);
   if (!session) return null;
   const name = session.user.fullName?.trim() || t("Tài khoản", "Account");
+  const isAdmin = session.user.roles?.includes("platform_admin");
   const isStudent = session.user.roles?.includes("student");
   const canWallet = isStudent || session.user.roles?.includes("instructor");
   async function logout() {
@@ -50,6 +51,7 @@ export function AccountDropdown({ children }: { children?: ReactNode }) {
     </summary>
     <div className="gds-account-menu__panel app-header__account-panel dashboard-account-bar__menu">
       <div className="gds-account-menu__identity app-header__account-identity"><strong>{name}</strong><span>{session.user.email}</span></div>
+      {isAdmin && <Link to="/admin/dashboard"><LayoutDashboard aria-hidden="true" size={18} />{t("Dashboard quản trị", "Admin dashboard")}</Link>}
       <Link to="/profile"><UserRound aria-hidden="true" size={18} />{t("Hồ sơ", "Profile")}</Link>
       <Link to="/billing"><ReceiptText aria-hidden="true" size={18} />{t("Thanh toán", "Billing")}</Link>
       {isStudent && <Link to="/cart"><ShoppingCart aria-hidden="true" size={18} />{t("Giỏ hàng", "Cart")}</Link>}

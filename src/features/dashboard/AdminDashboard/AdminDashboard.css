@@ -753,3 +753,32 @@
     width: 100%;
   }
 }
+
+/* Keep personal account destinations distinct from platform administration. */
+.admin-dashboard__account-nav {
+  border-top: 1px solid #374151;
+  padding-top: .75rem;
+}
+
+.admin-dashboard__account-label {
+  color: #9ca3af;
+  font-size: .75rem;
+  font-weight: 650;
+  padding: .35rem .8rem;
+}
+
+@media (min-width: 53.751rem) {
+  .admin-dashboard__sidebar {
+    align-self: flex-start;
+    height: 100dvh;
+    min-height: 0;
+    overflow-y: auto;
+    flex-shrink: 0;
+  }
+  .admin-dashboard__sidebar > * { flex-shrink: 0; }
+}
+
+@media (max-width: 53.75rem) {
+  .admin-dashboard__account-nav { align-items: center; }
+  .admin-dashboard__account-label { flex: 0 0 auto; white-space: nowrap; }
+}

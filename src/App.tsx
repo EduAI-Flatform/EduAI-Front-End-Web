@@ -127,7 +127,15 @@ function AppFrame() {
   const isAdmin = Boolean(session?.user?.roles?.includes("platform_admin"));
   const isInstructor = Boolean(!isAdmin && session?.user?.roles?.includes("instructor"));
   const isStudent = Boolean(!isAdmin && !isInstructor && session?.user?.roles?.includes("student"));
-  const AccountPage = isStudent ? StudentDashboard : isInstructor ? InstructorDashboard : null;
+  // Admin account destinations stay in the management shell without granting
+  // access to learner-only wallet or commerce routes.
+  const adminAccountPath = ["/profile", "/billing", "/settings", "/support"].some(
+    path => location.pathname === path || location.pathname === path + "/" ||
+      (path === "/billing" && location.pathname.startsWith("/billing/orders/")),
+  );
+  const AccountPage = isAdmin && adminAccountPath
+    ? AdminDashboard
+    : isStudent ? StudentDashboard : isInstructor ? InstructorDashboard : null;
   const isAuthRoute =
     location.pathname === "/login" ||
     location.pathname === "/register" ||
