@@ -31,6 +31,12 @@ vi.mock("../../auth/auth-store", () => ({
   }),
 }));
 
+vi.mock("../StudentDashboard/StudentProfilePage", () => ({ StudentProfilePage: () => <h1>Hồ sơ cá nhân</h1> }));
+vi.mock("../../account/BillingPage", () => ({ BillingPage: () => <h1>Thanh toán cá nhân</h1> }));
+vi.mock("../../commerce/OrderDetailPage", () => ({ OrderDetailPage: () => <h1>Chi tiết đơn hàng</h1> }));
+vi.mock("../../account/AccountSettingsPage", () => ({ AccountSettingsPage: () => <h1>Cài đặt cá nhân</h1> }));
+vi.mock("../../requests/SupportPage", () => ({ SupportPage: () => <h1>Hỗ trợ cá nhân</h1> }));
+
 const overview = {
   users: { total: 42, active: 37, inactive: 3, suspended: 2 },
   roles: { student: 34, instructor: 7, platformAdmin: 1 },
@@ -49,9 +55,9 @@ const overview = {
   library: { resources: 31, categories: 5, tags: 14, savedResources: 47 },
 };
 
-function renderDashboard() {
+function renderDashboard(path = "/admin/dashboard") {
   return render(
-    <MemoryRouter initialEntries={["/admin/dashboard"]}>
+    <MemoryRouter initialEntries={[path]}>
       <AdminDashboard />
     </MemoryRouter>,
   );
@@ -60,6 +66,28 @@ function renderDashboard() {
 describe("AdminDashboard", () => {
   beforeEach(() => {
     dashboardApi.getAdminOverview.mockReset();
+  });
+
+  it.each([
+    ["/profile", "profile", "Hồ sơ", "Hồ sơ cá nhân"],
+    ["/billing", "billing", "Thanh toán", "Thanh toán cá nhân"],
+    ["/billing/orders/order-1", "billing-order", "Thanh toán", "Chi tiết đơn hàng"],
+    ["/settings", "settings", "Cài đặt", "Cài đặt cá nhân"],
+    ["/support", "support", "Hỗ trợ", "Hỗ trợ cá nhân"],
+  ])("keeps %s in the admin shell", (path, view, label, heading) => {
+    expect(getAdminDashboardView(path)).toBe(view);
+    renderDashboard(path);
+    expect(screen.getByRole("heading", { name: heading })).toBeVisible();
+    const nav = screen.getByRole("navigation", { name: "Tài khoản cá nhân" });
+    expect(within(nav).getByRole("link", { name: label })).toHaveAttribute("aria-current", "page");
+    expect(screen.getByRole("link", { name: "Tổng quan" })).toHaveAttribute("href", "/admin/dashboard");
+  });
+
+  it("returns from the profile to the admin overview", async () => {
+    dashboardApi.getAdminOverview.mockResolvedValue(overview);
+    renderDashboard("/profile");
+    await userEvent.setup().click(screen.getByRole("link", { name: "Tổng quan" }));
+    expect(await screen.findByRole("heading", { name: "Tổng quan nền tảng" })).toBeVisible();
   });
 
   it("routes the membership administration destination explicitly", () => {
