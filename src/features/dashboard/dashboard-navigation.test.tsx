@@ -41,6 +41,7 @@ describe("dashboard navigation integrity", () => {
       "/admin/dashboard/moderation",
       "/admin/dashboard/vouchers",
       "/admin/dashboard/scholarships",
+      "/admin/dashboard/membership",
       "/admin/dashboard/revenue-sharing",
       "/admin/dashboard/tmi",
       "/admin/dashboard/gds-withdrawals",
@@ -63,6 +64,7 @@ describe("dashboard navigation integrity", () => {
     );
     expect(getAdminDashboardView("/admin/dashboard/vouchers")).toBe("vouchers");
     expect(getAdminDashboardView("/admin/dashboard/scholarships")).toBe("scholarships");
+    expect(getAdminDashboardView("/admin/dashboard/membership")).toBe("membership");
     expect(getAdminDashboardView("/admin/dashboard/tmi")).toBe("tmi");
     expect(getAdminDashboardView("/admin/dashboard/commerce")).toBe("commerce");
     expect(getAdminDashboardView("/admin/dashboard/jobs")).toBe("jobs");
