@@ -35,6 +35,7 @@ describe("dashboard navigation integrity", () => {
       "/admin/dashboard/platform-settings",
       "/",
       "/admin/dashboard",
+      "/admin/dashboard/finance",
       "/admin/dashboard/audit-logs",
       "/admin/dashboard/users",
       "/admin/dashboard/moderation",
