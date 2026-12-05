@@ -13,6 +13,7 @@ import {
   type PlatformGroup,
 } from "./platform.defaults";
 import { usePlatform } from "./PlatformProvider";
+import { BrandSettingsEditor } from "./BrandSettingsEditor";
 import { PlatformSettingsForm } from "./PlatformSettingsForm";
 import { withCourseProgramDefaults, withCourseQuizDefaults, withPartnerConnectionDefaults } from './platform.defaults';
 import { MembershipImpactPanel } from './MembershipImpactPanel';
@@ -166,6 +167,9 @@ export function AdminPlatformSettingsPage() {
               ))}
             </select>
           </label>
+          <ol className="platform-settings__steps" aria-label={t("Quy trình cấu hình","Configuration workflow")}>
+            {[t("Chỉnh sửa","Edit"),t("Lưu bản nháp","Save draft"),t("Kiểm tra và duyệt","Review and approve"),t("Đặt lịch áp dụng","Schedule activation")].map((label,i) => <li key={label}><span>{i+1}</span>{label}</li>)}
+          </ol>
           <div className="platform-settings__grid">
             <div className="platform-settings__panel">
               <h2>{t(...groupNames[group])}</h2>
@@ -194,7 +198,7 @@ export function AdminPlatformSettingsPage() {
                   });
                 }}
               >
-                {group === 'membership' ? <MembershipPolicyForm
+                {group === 'branding' ? <BrandSettingsEditor value={content as typeof DEFAULT_PLATFORM_SETTINGS.branding} disabled={busy} onChange={next => { setContent(next); setPreview(null); }} /> : group === 'membership' ? <MembershipPolicyForm
                   value={content as MembershipPolicyContent}
                   capabilities={state.cardServiceCapabilities}
                   disabled={busy}

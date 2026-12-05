@@ -1,4 +1,4 @@
-import { ApiClient } from "./api-client";
+import { ApiClient, getApiBaseUrl } from "./api-client";
 import { getAuthSession } from "./auth.service";
 import { type PlatformSettings } from "../features/platform/PlatformProvider";
 import type { CardEvaluation } from './membership-cards.service';
@@ -103,6 +103,12 @@ export interface ServiceQuotaProjection {
   overLimit: boolean; periodStartsAt: string | null; periodEndsAt: string | null;
 }
 export const platformSettingsService = {
+  async uploadBrandAsset(file: File): Promise<{ url: string }> {
+    const body = new FormData(); body.set("file", file);
+    const result = await client.post<{ url: string }>("/admin/platform/brand-assets", body);
+    const base = getApiBaseUrl();
+    return { url: /^https:\/\//i.test(base) && result.url.startsWith("/api/") ? new URL(result.url, base).href : result.url };
+  },
   createCardServiceDefinition: (input: { code: string; displayName: string; resetPeriod: 'NONE' | 'CALENDAR_MONTH' | 'MEMBERSHIP_TERM' }) =>
     client.post<Omit<CardServiceDefinition, 'executable'>>('/admin/membership/service-entitlements', {
       ...input, valueType: 'METERED', unitLabel: 'request',

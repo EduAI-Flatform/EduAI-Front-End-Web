@@ -4,7 +4,7 @@ import { usePlatform } from '../../platform/PlatformProvider';
 import { AdminPlatformSettingsPage } from '../../platform/AdminPlatformSettingsPage';
 import { AdminRequestsPage } from '../../requests/PartnerApplicationPage';
 import { GdsBrand } from '../../../components/brand/GdsBrand';
-import type { ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import {
   House,
   LayoutDashboard,
@@ -21,6 +21,7 @@ import {
   ReceiptText,
   Settings,
   LifeBuoy,
+  ChevronDown, Wallet, BookOpen, Menu,
 } from "lucide-react";
 import { Link, Navigate, useLocation } from "react-router-dom";
 import { useAuthSession } from "../../auth/auth-store";
@@ -43,13 +44,16 @@ import { BillingPage } from "../../account/BillingPage";
 import { OrderDetailPage } from "../../commerce/OrderDetailPage";
 import { AccountSettingsPage } from "../../account/AccountSettingsPage";
 import { SupportPage } from "../../requests/SupportPage";
+import { AdminFinancePanel } from "./AdminFinancePanel";
 import "./AdminDashboard.css";
+import "./AdminControlCenter.css";
 
 export const adminSidebarItems = [
   { label: 'Yêu cầu và đối tác', path: '/admin/dashboard/requests', icon: UsersRound },
   { label: 'Cấu hình nền tảng', path: '/admin/dashboard/platform-settings', icon: ShieldCheck },
   { label: "Trang chủ", path: "/", icon: House },
   { label: "Tổng quan", path: "/admin/dashboard", icon: LayoutDashboard },
+  { label: "Tổng quan tài chính", path: "/admin/dashboard/finance", icon: Wallet },
   {
     label: "Nhật ký",
     path: "/admin/dashboard/audit-logs",
@@ -85,6 +89,14 @@ export const adminSidebarItems = [
   { label: "Cố vấn", path: "/admin/dashboard/mentors", icon: UsersRound },
 ];
 
+const groups = [
+  { id: "overview", label: "Tổng quan", en: "Overview", icon: LayoutDashboard, views: ["home", "public"] },
+  { id: "finance", label: "Tài chính", en: "Finance", icon: Wallet, views: ["finance", "commerce", "receipt-review", "gds-withdrawals", "revenue-sharing"] },
+  { id: "users", label: "Người dùng", en: "Users", icon: UsersRound, views: ["users"] },
+  { id: "learning", label: "Đào tạo và ưu đãi", en: "Learning and benefits", icon: BookOpen, views: ["moderation", "vouchers", "scholarships", "tmi"] },
+  { id: "partners", label: "Đối tác và nghề nghiệp", en: "Partners and careers", icon: BriefcaseBusiness, views: ["requests", "jobs", "job-applications", "mentors"] },
+  { id: "system", label: "Hệ thống", en: "System", icon: Settings, views: ["platform-settings", "audit-logs"] },
+];
 const adminAccountItems = [
   { label: "Hồ sơ", english: "Profile", path: "/profile", icon: UserRound },
   { label: "Thanh toán", english: "Billing", path: "/billing", icon: ReceiptText },
@@ -93,6 +105,7 @@ const adminAccountItems = [
 ];
 
 export type AdminDashboardView =
+  | "finance"
   | "profile"
   | "billing"
   | "billing-order"
@@ -119,6 +132,7 @@ export type AdminDashboardView =
 
 export function getAdminDashboardView(pathname: string): AdminDashboardView {
   const path = pathname.replace(/\/$/, "");
+  if (path === "/admin/dashboard/finance") return "finance";
   if (path === "/profile") return "profile";
   if (path === "/billing") return "billing";
   if (/^\/billing\/orders\/[^/]+$/.test(path)) return "billing-order";
@@ -160,14 +174,24 @@ export function AdminDashboard() {
   const session = useAuthSession();
   const location = useLocation();
 
+  const pageView = getAdminDashboardView(location.pathname);
+  const activeGroup = groups.find(group => group.views.includes(pageView))?.id;
+  const [expanded, setExpanded] = useState<string[]>(() => activeGroup && activeGroup !== "overview" ? ["overview", activeGroup] : ["overview"]);
+  const [mobileOpen, setMobileOpen] = useState(false);
+  useEffect(() => {
+    if (activeGroup) setExpanded(old => old.includes(activeGroup) ? old : [...old, activeGroup]);
+    setMobileOpen(false);
+  }, [activeGroup, location.pathname]);
+
   if (!session?.user.roles.includes("platform_admin")) {
     return <Navigate replace to="/dashboard" />;
   }
 
-  const pageView = getAdminDashboardView(location.pathname);
   let pageContent: ReactNode;
 
-  if (pageView === "profile") {
+  if (pageView === "finance") {
+    pageContent = <div className="admin-dashboard-home"><header><h1>{t("Tổng quan tài chính", "Financial overview")}</h1></header><AdminFinancePanel /></div>;
+  } else if (pageView === "profile") {
     pageContent = <StudentProfilePage />;
   } else if (pageView === "billing") {
     pageContent = <BillingPage />;
@@ -226,32 +250,27 @@ export function AdminDashboard() {
           </span>
         </Link>
 
-        <nav className="admin-dashboard__nav">
-          {adminSidebarItems.map((item) => {
-            const Icon = item.icon;
-            const itemView = getAdminDashboardView(item.path);
-            const navActive = item.path !== "/" &&
-              itemView !== "unavailable" && itemView === pageView;
-
-            return (
-              <Link
-                className={
-                  navActive
-                    ? "admin-dashboard__nav-link admin-dashboard__nav-link--active"
-                    : "admin-dashboard__nav-link"
-                }
-                aria-current={navActive ? "page" : undefined}
-                key={item.path}
-                to={item.path}
-              >
-                <Icon aria-hidden="true" />
-                <span>{t(item.label)}</span>
-              </Link>
-            );
+        <button className="admin-mobile-menu" type="button" aria-expanded={mobileOpen} onClick={() => setMobileOpen(v => !v)}><Menu aria-hidden="true" />{t("Menu quản trị", "Admin menu")}</button>
+        <nav className={`admin-dashboard__nav admin-grouped-nav ${mobileOpen ? "admin-grouped-nav--open" : ""}`} aria-label={t("Nhóm quản trị", "Administration groups")}>
+          {groups.map(group => {
+            const Icon = group.icon;
+            const open = expanded.includes(group.id);
+            return <div className="admin-nav-group" key={group.id}>
+              <button className="admin-nav-group__toggle" type="button" aria-expanded={open} aria-controls={`admin-nav-${group.id}`} onClick={() => setExpanded(old => old.includes(group.id) ? old.filter(id => id !== group.id) : [...old, group.id])}>
+                <Icon aria-hidden="true" /><span>{t(group.label, group.en)}</span><ChevronDown className={open ? "is-expanded" : ""} aria-hidden="true" />
+              </button>
+              <div id={`admin-nav-${group.id}`} hidden={!open} className="admin-nav-group__links">
+                {group.views.flatMap(view => adminSidebarItems.filter(item => (item.path === "/" ? "public" : getAdminDashboardView(item.path)) === view)).map(item => {
+                  const ItemIcon = item.icon;
+                  const active = item.path !== "/" && getAdminDashboardView(item.path) === pageView;
+                  return <Link className={active ? "admin-dashboard__nav-link admin-dashboard__nav-link--active" : "admin-dashboard__nav-link"} key={item.path} to={item.path} aria-current={active ? "page" : undefined}><ItemIcon aria-hidden="true" /><span>{t(item.label)}</span></Link>;
+                })}
+              </div>
+            </div>;
           })}
         </nav>
 
-        <nav className="admin-dashboard__nav admin-dashboard__account-nav" aria-label={t("Tài khoản cá nhân", "Personal account")}>
+        <nav className={`admin-dashboard__nav admin-dashboard__account-nav ${mobileOpen ? "admin-account-nav--open" : ""}`} aria-label={t("Tài khoản cá nhân", "Personal account")}>
           <span className="admin-dashboard__account-label">{t("Tài khoản cá nhân", "Personal account")}</span>
           {adminAccountItems.map(item => {
             const Icon = item.icon;
@@ -274,7 +293,7 @@ export function AdminDashboard() {
         </div>
       </aside>
 
-      <main className="admin-dashboard__content"><DashboardAccountBar />{pageContent}</main>
+      <main className="admin-dashboard__content"><DashboardAccountBar /><div className="admin-content-body">{pageContent}</div></main>
     </section>
   );
 }

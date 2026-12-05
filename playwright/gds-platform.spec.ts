@@ -31,6 +31,7 @@ test("admin can draft, preview, approve and schedule branding in VI and EN", asy
       path = new URL(request.url()).pathname.replace("/api/v1", "");
     let data: unknown;
     if (path === "/platform/settings") data = { settings };
+    else if (path === "/admin/platform/brand-assets" && request.method() === "POST") data = { url: "/api/v1/media/public/brand-assets/00000000-0000-4000-8000-000000000001.png" };
     else if (path === "/admin/platform/settings")
       data = {
         settings,
@@ -110,7 +111,10 @@ test("admin can draft, preview, approve and schedule branding in VI and EN", asy
       ),
     ).toBe(true);
   }
-  await page.getByLabel("Tên", { exact: true }).fill("GDS Education");
+  await page.locator('input[aria-label="Logo GDS tệp ảnh"]').setInputFiles({ name: "gds-logo.png", mimeType: "image/png", buffer: Buffer.from("synthetic png fixture") });
+  await expect(page.getByRole("img", { name: "Logo GDS" })).toHaveAttribute("src", "/api/v1/media/public/brand-assets/00000000-0000-4000-8000-000000000001.png");
+  expect(revisions).toHaveLength(0);
+  await page.getByLabel("Tên thương hiệu", { exact: true }).fill("GDS Education");
   await page
     .getByRole("button", { name: "Lưu bản nháp mới", exact: true })
     .click();
