@@ -8,6 +8,8 @@ const dashboardApi = vi.hoisted(() => ({
   getAdminOverview: vi.fn(),
 }));
 
+vi.mock("./AdminFinancePanel", () => ({ AdminFinancePanel: () => null }));
+
 vi.mock("../../../services/dashboard.service", async (importOriginal) => {
   const actual = await importOriginal<
     typeof import("../../../services/dashboard.service")
