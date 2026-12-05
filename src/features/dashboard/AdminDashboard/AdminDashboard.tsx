@@ -215,7 +215,7 @@ export function AdminDashboard() {
   } else if (pageView === 'requests') {
     pageContent = <AdminRequestsPage />;
   } else if (pageView === 'platform-settings') {
-    pageContent = <AdminPlatformSettingsPage />;
+    pageContent = <AdminPlatformSettingsPage key={new URLSearchParams(location.search).get("group") ?? "branding"} />;
   } else if (pageView === 'gds-withdrawals') {
     pageContent = <AdminGdsWithdrawalsPage />;
   } else if (pageView === 'receipt-review') {
