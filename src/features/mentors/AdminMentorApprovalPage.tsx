@@ -2,6 +2,7 @@ import { SystemText } from "../platform/SystemText";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { adminMentorService, type MentorPage, type MentorApprovalStatus } from "../../services/mentor.service";
 import "./mentors.css";
+import "../dashboard/AdminDashboard/AdminCareerQueue.css";
 import { usePlatform } from '../platform/PlatformProvider';
 import { mentorApprovalStatusLabel } from '../platform/system-enum-labels';
 
