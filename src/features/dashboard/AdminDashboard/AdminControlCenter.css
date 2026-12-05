@@ -1,0 +1,68 @@
+/* Admin control center: scoped to the management shell. */
+.admin-dashboard__sidebar{width:16.5rem;gap:.85rem;padding:1.15rem .9rem;background:#111827}
+.admin-grouped-nav{gap:.5rem}
+.admin-nav-group__toggle{display:flex;align-items:center;gap:.65rem;width:100%;text-align:left;padding:.65rem .7rem;border:0;border-radius:.55rem;background:transparent;color:#e5e7eb;font:inherit;font-weight:650;cursor:pointer}
+.admin-nav-group__toggle:hover,.admin-nav-group__toggle[aria-expanded=true]{background:#1f2937}
+.admin-nav-group__toggle svg{width:1.05rem;height:1.05rem;flex:none}
+.admin-nav-group__toggle svg:last-child{margin-left:auto;transition:transform .15s}
+.admin-nav-group__toggle svg.is-expanded{transform:rotate(180deg)}
+.admin-nav-group__links{padding:.25rem 0 .25rem .6rem;margin-left:.75rem;border-left:1px solid #374151}
+.admin-nav-group__links[hidden]{display:none!important}
+.admin-nav-group__links .admin-dashboard__nav-link{font-size:.875rem;padding:.55rem .65rem;font-weight:500}
+.admin-nav-group__links .admin-dashboard__nav-link--active{background:#37305e;color:#fff}
+.admin-mobile-menu{display:none}
+.admin-content-body{min-width:0}
+.admin-content-body>.platform-settings{padding:clamp(1rem,2.5vw,2rem);max-width:90rem;margin:0 auto}
+.admin-finance{display:grid;gap:1rem;padding:1.2rem;background:hsl(var(--card));border:1px solid hsl(var(--border));border-radius:1rem;min-width:0}
+.admin-finance__header{display:flex;justify-content:space-between;align-items:flex-start;gap:1rem;flex-wrap:wrap}
+.admin-finance h2,.admin-finance h3,.admin-finance p{margin:0}
+.admin-finance h2{font-size:1.25rem;font-weight:700}
+.admin-finance h3{font-weight:650}
+.admin-finance__header p,.admin-finance__note{font-size:.84rem;color:hsl(var(--muted-foreground));line-height:1.5}
+.admin-finance__controls{display:flex;flex-wrap:wrap;gap:.25rem;padding:.25rem;background:hsl(var(--muted));border-radius:.6rem}
+.admin-finance__controls button,.admin-finance__state button{padding:.5rem .7rem;border:0;border-radius:.45rem;background:transparent;cursor:pointer;font:inherit}
+.admin-finance__controls button[aria-pressed=true]{background:hsl(var(--card));color:hsl(var(--primary));box-shadow:0 1px 4px #0002}
+.admin-finance__metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.75rem}
+.admin-finance__metric{display:grid;gap:.45rem;min-width:0;padding:1rem;border:1px solid hsl(var(--border));border-radius:.75rem}
+.admin-finance__metric span{color:hsl(var(--muted-foreground));font-size:.85rem}
+.admin-finance__metric strong{font-size:clamp(1rem,1.7vw,1.6rem);overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.admin-finance__metric--in svg,.admin-finance__metric--in strong{color:#087d6b}
+.admin-finance__metric--out svg,.admin-finance__metric--out strong{color:#be315d}
+.admin-finance__metric--net svg{color:hsl(var(--primary))}
+.admin-finance__chart-card{border:1px solid hsl(var(--border));padding:1rem;border-radius:.75rem;min-width:0}
+.admin-finance__legend{display:flex;gap:1rem;justify-content:flex-end;font-size:.8rem}
+.admin-finance__legend span{display:flex;align-items:center;gap:.35rem}
+.admin-finance__legend i{width:.7rem;height:.7rem;border-radius:2px}
+.admin-finance .in{background:#00a89f}.admin-finance .out{background:#e75d8e}
+.admin-finance__chart-scroll{overflow-x:auto}
+.admin-finance__chart{display:grid;gap:.3rem;min-width:min-content;margin-top:1rem}
+.admin-finance__bucket{display:grid;gap:.5rem;text-align:center}
+.admin-finance__bucket small{font-size:.7rem;white-space:nowrap;color:hsl(var(--muted-foreground))}
+.admin-finance__bars{display:flex;align-items:flex-end;justify-content:center;gap:3px;height:10rem;border-bottom:1px solid hsl(var(--border));background:repeating-linear-gradient(to top,transparent 0,transparent calc(25% - 1px),#8882 calc(25% - 1px),#8882 25%)}
+.admin-finance__bars i{width:32%;max-width:24px;border-radius:4px 4px 0 0}
+.admin-finance__data{margin-top:1rem;font-size:.85rem}
+.admin-finance__data summary{cursor:pointer;font-weight:600}
+.admin-finance__data table{border-collapse:collapse;width:100%;margin-top:.5rem;white-space:nowrap}
+.admin-finance__data th,.admin-finance__data td{text-align:right;padding:.5rem;border-bottom:1px solid hsl(var(--border))}
+.admin-finance__data th:first-child,.admin-finance__data td:first-child{text-align:left}
+.admin-finance__breakdown{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem}
+.admin-finance__breakdown div{display:flex;flex-wrap:wrap;justify-content:space-between;gap:.5rem;padding:.75rem;background:hsl(var(--muted));border-radius:.5rem;font-size:.85rem}
+.admin-finance__links{display:flex;gap:.65rem;flex-wrap:wrap}
+.admin-finance__links a{border:1px solid hsl(var(--border));border-radius:.5rem;padding:.6rem .8rem;color:hsl(var(--primary));font-size:.85rem;font-weight:600}
+.admin-finance__state{padding:1rem;background:hsl(var(--muted));border-radius:.6rem}
+.admin-finance__state button{display:flex;align-items:center;gap:.4rem;background:hsl(var(--card));margin-top:.5rem}
+.admin-finance__workflow{display:grid;gap:.65rem;grid-template-columns:repeat(3,minmax(0,1fr));margin:1rem 0}
+.admin-finance__workflow article{padding:.8rem;border:1px solid hsl(var(--border));border-radius:.65rem;background:hsl(var(--card));font-size:.85rem}
+.admin-finance__workflow article strong{display:block;margin-bottom:.35rem}
+.admin-operation-disclosure>summary{cursor:pointer;font-weight:650;padding:.65rem;border:1px solid hsl(var(--border));border-radius:.5rem}
+.admin-operation-disclosure[open]>summary{margin-bottom:.7rem}
+@media(max-width:53.75rem){
+ .admin-dashboard__sidebar{width:100%;min-height:auto;position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto;padding:.85rem}
+ .admin-mobile-menu{display:flex;align-items:center;gap:.45rem;padding:.6rem;border:1px solid #475569;border-radius:.5rem;background:transparent;color:#fff;font:inherit}
+ .admin-grouped-nav,.admin-dashboard__account-nav,.admin-dashboard__identity{display:none}
+ .admin-grouped-nav--open,.admin-account-nav--open{display:grid;grid-column:1/-1;max-height:none;overflow:visible}
+ .admin-nav-group__links{display:grid}
+ .admin-finance__metrics,.admin-finance__workflow{grid-template-columns:1fr}
+ .admin-finance__breakdown{grid-template-columns:1fr}
+}
+@media(max-width:32rem){.admin-dashboard__sidebar{grid-template-columns:minmax(0,1fr) auto}.admin-mobile-menu{font-size:.75rem}.admin-finance{padding:.8rem}.admin-finance__chart-card{padding:.65rem}}
