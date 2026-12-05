@@ -24,7 +24,7 @@
     "lucide-react": "^0.468.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
-    "react-router-dom": "^6.30.4",
+    "react-router-dom": "^7.18.7",
     "tailwind-merge": "^3.6.0"
   },
   "devDependencies": {
@@ -47,6 +47,7 @@
   "overrides": {
     "@grpc/grpc-js": "1.13.7",
     "browserslist": "4.29.4",
-    "source-map-js": "1.2.2"
+    "source-map-js": "1.2.2",
+    "websocket-driver": "0.8.3"
   }
 }
