@@ -8,6 +8,7 @@ import { InstructorAssignmentManagementPage } from '../dashboard/InstructorDashb
 import { AdminDashboardOverview } from '../dashboard/AdminDashboard/AdminDashboardOverview';
 
 const mocks = vi.hoisted(() => ({ bookings: vi.fn(), assignment: vi.fn(), assignments: vi.fn() }));
+vi.mock('../dashboard/AdminDashboard/AdminFinancePanel', () => ({ AdminFinancePanel: () => null }));
 vi.mock('../../services/api-client', () => ({ apiClient: { get: vi.fn().mockResolvedValue({ settings: {} }) } }));
 vi.mock('../../services/mentor.service', () => ({ mentorService: { listStudentBookings: mocks.bookings, listInstructorBookings: mocks.bookings } }));
 vi.mock('../mentors/MentorOutcomePanel', () => ({ MentorOutcomePanel: () => null }));
