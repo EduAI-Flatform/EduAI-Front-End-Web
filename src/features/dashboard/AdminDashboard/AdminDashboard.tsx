@@ -176,7 +176,7 @@ export function AdminDashboard() {
 
   const pageView = getAdminDashboardView(location.pathname);
   const activeGroup = groups.find(group => group.views.includes(pageView))?.id;
-  const [expanded, setExpanded] = useState<string[]>(() => activeGroup ? [activeGroup] : ["overview"]);
+  const [expanded, setExpanded] = useState<string[]>(() => activeGroup && activeGroup !== "overview" ? ["overview", activeGroup] : ["overview"]);
   const [mobileOpen, setMobileOpen] = useState(false);
   useEffect(() => {
     if (activeGroup) setExpanded(old => old.includes(activeGroup) ? old : [...old, activeGroup]);
