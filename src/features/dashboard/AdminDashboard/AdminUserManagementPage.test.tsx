@@ -89,6 +89,21 @@ describe("AdminUserManagementPage", () => {
     });
   });
 
+  it("resets search, role and status together", async () => {
+    const user = userEvent.setup();
+    render(<AdminUserManagementPage />);
+    await screen.findByText("Learner Example");
+    await user.type(screen.getByLabelText("Tìm người dùng"), "learner");
+    await user.selectOptions(screen.getByLabelText("Vai trò"), "student");
+    await user.click(screen.getByRole("button", { name: "Áp dụng bộ lọc" }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Đặt lại" })).toBeEnabled());
+    await user.click(screen.getByRole("button", { name: "Đặt lại" }));
+    await waitFor(() => expect(usersApi.list).toHaveBeenLastCalledWith({ page: 1, pageSize: 25 }));
+    expect(screen.getByLabelText("Tìm người dùng")).toHaveValue("");
+    expect(screen.getByLabelText("Vai trò")).toHaveValue("");
+    expect(screen.getByLabelText("Trạng thái")).toHaveValue("");
+  });
+
   it("requires confirmation before suspending an account", async () => {
     const user = userEvent.setup();
     render(<AdminUserManagementPage />);

@@ -21,6 +21,7 @@ export function AdminUserFilters({ disabled, onApply }: AdminUserFiltersProps) {
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (disabled) return;
     onApply({
       search: search.trim() || undefined,
       role: role || undefined,
@@ -73,15 +74,16 @@ export function AdminUserFilters({ disabled, onApply }: AdminUserFiltersProps) {
           <option value=""><SystemText message={"Tất cả trạng thái"} /></option>
           {Object.entries(STATUS_LABELS).map(([value, label]) => (
             <option key={value} value={value}>
-              {label}
+              <SystemText message={label} />
             </option>
           ))}
         </select>
       </label>
 
-      <button disabled={disabled} type="submit">
-        <SystemText message={"Áp dụng bộ lọc"} />
-      </button>
+      <div className="admin-user-filter-actions">
+        <button disabled={disabled} type="submit"><SystemText message={"Áp dụng bộ lọc"} /></button>
+        <button disabled={disabled} type="button" onClick={() => { setSearch(""); setRole(""); setStatus(""); onApply({}); }}><SystemText message="Đặt lại" /></button>
+      </div>
     </form>
   );
 }

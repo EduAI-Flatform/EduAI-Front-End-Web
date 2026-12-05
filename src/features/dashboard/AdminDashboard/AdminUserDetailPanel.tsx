@@ -94,7 +94,7 @@ export function AdminUserDetailPanel({
           <h2>{user.fullName}</h2>
           <span>{user.email}</span>
         </div>
-        <button aria-label={messageForUi("Đóng chi tiết")} onClick={onClose} type="button">
+        <button aria-label={messageForUi("Đóng chi tiết")} onClick={onClose} disabled={isMutating} type="button">
           <X aria-hidden="true" />
         </button>
       </header>

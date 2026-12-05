@@ -61,6 +61,6 @@ export const mentorService = {
 };
 
 export const adminMentorService = {
-  list(status?: MentorApprovalStatus): Promise<MentorPage> { return client.get<MentorPage>(`/admin/mentors?${params({ status })}`); },
+  list(status?: MentorApprovalStatus, page = 1): Promise<MentorPage> { return client.get<MentorPage>(`/admin/mentors?${params({ status, page })}`); },
   setApproval(id: string, status: Extract<MentorApprovalStatus, "approved" | "rejected">): Promise<MentorProfile> { return client.patch<MentorProfile>(`/admin/mentors/${id}/approval`, { status }); },
 };

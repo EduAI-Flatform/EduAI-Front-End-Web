@@ -1,0 +1,18 @@
+/* Admin career queue refinements; leave learner-facing screens unchanged. */
+.admin-job-applications,.admin-mentor-approval { margin: 0 auto; padding: clamp(1rem,2.5vw,2rem); max-width: 96rem; }
+.admin-career-toolbar { display:flex; flex-wrap:wrap; gap:.75rem; align-items:center; justify-content:space-between; min-width:0; }
+.admin-career-toolbar h2 { margin:0; }
+.admin-career-toolbar label { display:grid; gap:.35rem; min-width:0; font-size:.875rem; }
+.admin-career-toolbar :is(button,select) { min-height:44px; border:1px solid hsl(var(--border)); border-radius:.55rem; background:hsl(var(--card)); color:hsl(var(--foreground)); padding:.55rem .75rem; font:inherit; max-width:100%; }
+.admin-job-applications article { align-items:flex-start; overflow-wrap:anywhere; }
+.admin-job-applications article label { flex:0 1 14rem; min-width:0; }
+.admin-job-applications article select { width:100%; min-height:44px; }
+.admin-job-applications details,.admin-mentor-approval details { font-size:.875rem; margin-top:.6rem; color:hsl(var(--muted-foreground)); }
+.admin-job-applications summary,.admin-mentor-approval summary { cursor:pointer; min-height:44px; padding:.6rem 0; color:hsl(var(--foreground)); font-weight:600; }
+.admin-career-cover-letter { white-space:pre-wrap; overflow-wrap:anywhere; }
+.admin-mentor-approval article { min-width:0; overflow-wrap:anywhere; }
+.admin-mentor-approval footer { flex-wrap:wrap; }
+.admin-mentor-approval footer button { min-height:44px; }
+.admin-job-applications :is(button,select,summary):focus-visible,.admin-mentor-approval :is(button,select,summary):focus-visible { outline:3px solid hsl(var(--ring)); outline-offset:2px; }
+.admin-job-applications :disabled,.admin-mentor-approval :disabled { opacity:.65; cursor:not-allowed; }
+@media(max-width:560px) { .admin-job-applications article label { flex:0 1 auto; } .admin-career-toolbar label { flex:1 1 100%; } .admin-career-toolbar select { width:100%; } }
