@@ -122,6 +122,7 @@ describe("AdminCommercePage", () => {
     await user.click(screen.getByRole("tab", { name: /Đơn hàng/ }));
     await user.click(await screen.findByRole("button", { name: "Xem đơn EDU-ORDER-1" }));
     expect(screen.queryByText(/immutable review evidence|does not initiate a payout/i)).not.toBeInTheDocument();
+    await user.click(screen.getByText("Mở biểu mẫu yêu cầu hoàn tiền", { exact: true }));
     await user.type(screen.getByLabelText("NestJS Production phân bổ hoàn tiền"), "250000");
     await user.click(screen.getByRole("button", { name: "Tạo yêu cầu hoàn tiền" }));
     await waitFor(() => expect(commerceApi.createRefund).toHaveBeenCalledWith({
