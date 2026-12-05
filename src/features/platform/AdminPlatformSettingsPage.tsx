@@ -1,5 +1,5 @@
 import { SystemText } from '@/features/platform/SystemText';
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import {
   platformSettingsService,
@@ -64,6 +64,8 @@ export function AdminPlatformSettingsPage() {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
+  const operationLock = useRef(false);
+  const activeGroup = useRef(initialGroup);
   useEffect(() => {
     const next = PLATFORM_GROUPS.find(value => value === requestedGroup);
     if (next) chooseGroup(next);
@@ -80,7 +82,7 @@ export function AdminPlatformSettingsPage() {
       .then((next) => {
         if (active) {
           setState(next);
-          setContent(next.settings[initialGroup]);
+          setContent(next.settings[activeGroup.current]);
         }
       })
       .catch((e) => {
@@ -96,6 +98,8 @@ export function AdminPlatformSettingsPage() {
     };
   }, []);
   async function run(action: () => Promise<void>) {
+    if (operationLock.current) return;
+    operationLock.current = true;
     setBusy(true);
     setError("");
     setNotice("");
@@ -108,10 +112,12 @@ export function AdminPlatformSettingsPage() {
           : t("Thao tác thất bại.", "Action failed."),
       );
     } finally {
+      operationLock.current = false;
       setBusy(false);
     }
   }
   function chooseGroup(next: PlatformGroup) {
+    activeGroup.current = next;
     setGroup(next);
     setContent(state?.settings[next] ?? DEFAULT_PLATFORM_SETTINGS[next]);
     setSelected(null);
@@ -158,6 +164,7 @@ export function AdminPlatformSettingsPage() {
             {t("Nhóm cấu hình", "Configuration group")}
             <select
               value={group}
+              disabled={busy}
               onChange={(e) => chooseGroup(e.target.value as PlatformGroup)}
             >
               {PLATFORM_GROUPS.map((g) => (
@@ -261,6 +268,7 @@ export function AdminPlatformSettingsPage() {
                   type="button"
                   className="platform-settings__revision"
                   aria-pressed={selected?.id === row.id}
+                  disabled={busy}
                   key={row.id}
                   onClick={() => {
                     setSelected(row);
