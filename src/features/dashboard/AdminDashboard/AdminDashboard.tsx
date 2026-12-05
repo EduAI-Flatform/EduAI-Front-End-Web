@@ -90,7 +90,7 @@ export const adminSidebarItems = [
 ];
 
 const groups = [
-  { id: "overview", label: "Tổng quản", en: "Overview", icon: LayoutDashboard, views: ["home", "public"] },
+  { id: "overview", label: "Tổng quan", en: "Overview", icon: LayoutDashboard, views: ["home", "public"] },
   { id: "finance", label: "Tài chính", en: "Finance", icon: Wallet, views: ["finance", "commerce", "receipt-review", "gds-withdrawals", "revenue-sharing"] },
   { id: "users", label: "Người dùng", en: "Users", icon: UsersRound, views: ["users"] },
   { id: "learning", label: "Đào tạo và ưu đãi", en: "Learning and benefits", icon: BookOpen, views: ["moderation", "vouchers", "scholarships", "tmi"] },
