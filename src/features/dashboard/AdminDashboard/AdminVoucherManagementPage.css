@@ -252,3 +252,10 @@
   .admin-voucher-history td { border: 0; display: grid; gap: 0.5rem; grid-template-columns: 6rem minmax(0, 1fr); }
   .admin-voucher-history td::before { color: hsl(var(--muted-foreground)); content: attr(data-label); font-size: 0.75rem; font-weight: 600; }
 }
+
+.admin-voucher-form__fields { display: grid; gap: .85rem; border: 0; padding: 0; margin: 0; min-width: 0; }
+.admin-voucher-list__item { min-height: 44px; overflow-wrap: anywhere; }
+.admin-voucher-list__item:disabled { cursor: wait; opacity: .65; }
+.admin-voucher-panel { min-width: 0; }
+.admin-voucher-panel__heading { flex-wrap: wrap; }
+.admin-voucher-history td { overflow-wrap: anywhere; }
