@@ -23,12 +23,14 @@ for (const width of [320, 375, 390, 412, 768, 1024, 1440]) {
       await expect(page.getByRole("heading", { level: 1, name: role === "platform_admin" ? "Phí và chia doanh thu" : "Doanh thu và gói hội viên" })).toBeVisible();
       await expect(page.getByRole("heading", { name: "Sổ doanh thu" })).toBeVisible();
       if (role === "platform_admin") {
+        await page.getByRole("button", { name: "Phí bán lẻ", exact: true }).click();
         const form = page.getByRole("heading", { name: "Phí bán lẻ toàn hệ thống" }).locator("..");
         await expect(form.getByLabel("Số ngày báo trước")).toHaveCount(0);
         await form.getByLabel("Báo trước", { exact: true }).check();
         await expect(form.getByLabel("Số ngày báo trước")).toBeVisible();
         await form.getByLabel("Áp dụng ngay sau thông báo").check();
         await expect(form.getByLabel("Số ngày báo trước")).toHaveCount(0);
+        await page.getByRole("button", { name: "Chia doanh thu hội viên", exact: true }).click();
         const member = page.getByRole("heading", { name: "Chia doanh thu hội viên", exact: true }).locator("..");
         await member.getByLabel("Gói hội viên").selectOption("gold");
         await member.getByLabel("Điều khoản").selectOption("terms");
