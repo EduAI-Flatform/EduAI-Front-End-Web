@@ -42,6 +42,7 @@ test('Admin inspects historical sources and exceptions in VI/EN at seven widths'
       if (locale === 'en' && [390, 1440].includes(width)) await page.screenshot({ path: testInfo.outputPath(`legacy-inventory-${width}.png`), fullPage: true });
     }
   }
+  await page.getByRole('button', { name: 'Partners and careers', exact: true }).click();
   await expect(page.getByRole('link', { name: 'Requests and partners', exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Reload', exact: true }).focus();
   await expect(page.getByRole('button', { name: 'Reload', exact: true })).toBeFocused();
