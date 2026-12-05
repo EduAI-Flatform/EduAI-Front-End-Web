@@ -2,7 +2,7 @@ import { usePlatform } from "../../platform/PlatformProvider";
 import { scholarshipStatusLabel, scholarshipBenefitLabel, scholarshipApplicationStatusLabel } from "../../platform/system-enum-labels";
 import { SystemText, useSystemMessages } from "../../platform/SystemText";
 import { Award, Plus, Save, ShieldCheck } from "lucide-react";
-import { FormEvent, useEffect, useState } from "react";
+import { FormEvent, useEffect, useRef, useState } from "react";
 import {
   adminScholarshipService,
   getScholarshipErrorMessage,
