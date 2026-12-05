@@ -11,7 +11,7 @@ describe("AdminFinancePanel",()=>{
   const api=vi.spyOn(adminFinanceService,"report").mockImplementation(async period=>report(period));
   render(<MemoryRouter><AdminFinancePanel/></MemoryRouter>);
   expect(await screen.findByText("Tổng thu")).toBeVisible();
-  expect(screen.getAllByText(new Intl.NumberFormat("vi-VN",{style:"currency",currency:"VND",maximumFractionDigits:0}).format(BigInt(amounts.incomeMinor))).length).toBeGreaterThan(0);
+  expect(screen.getByText((_,element)=>element?.tagName==="STRONG" && element.textContent?.replace(/\\s/g," ").includes(new Intl.NumberFormat("vi-VN",{style:"currency",currency:"VND",maximumFractionDigits:0}).format(BigInt(amounts.incomeMinor)).replace(/\\s/g," "))===true)).toBeVisible();
   await userEvent.click(screen.getByRole("button",{name:"30 ngày"}));
   await waitFor(()=>expect(api).toHaveBeenLastCalledWith("day"));
   await userEvent.click(screen.getByRole("button",{name:"5 năm"}));
