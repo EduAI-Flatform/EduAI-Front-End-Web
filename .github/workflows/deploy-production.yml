@@ -180,6 +180,41 @@ jobs:
             https://eduai.giaoducso.org.vn \
             > /dev/null
 
+          echo "Checking direct Admin and account routes..."
+          for route in \
+            /admin/dashboard \
+            /admin/dashboard/finance \
+            /admin/dashboard/audit-logs \
+            /admin/dashboard/users \
+            /admin/dashboard/moderation \
+            /admin/dashboard/vouchers \
+            /admin/dashboard/scholarships \
+            /admin/dashboard/membership \
+            /admin/dashboard/revenue-sharing \
+            /admin/dashboard/tmi \
+            /admin/dashboard/gds-withdrawals \
+            /admin/dashboard/commerce \
+            /admin/dashboard/receipt-review \
+            /admin/dashboard/jobs \
+            /admin/dashboard/job-applications \
+            /admin/dashboard/mentors \
+            /admin/dashboard/requests \
+            /admin/dashboard/platform-settings \
+            '/admin/dashboard/platform-settings?group=membership' \
+            /profile \
+            /billing \
+            /billing/orders/deploy-smoke \
+            /settings \
+            /support
+          do
+            status="$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' --max-time 15 "https://eduai.giaoducso.org.vn$route")"
+            if [ "$status" != "200" ]; then
+              echo "ERROR: direct route smoke failed: $route (HTTP $status)"
+              exit 1
+            fi
+            echo "PASS: $route (HTTP $status)"
+          done
+
           echo "Frontend deployment completed."
           EOF
 
