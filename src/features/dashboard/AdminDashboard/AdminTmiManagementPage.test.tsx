@@ -39,8 +39,8 @@ describe("AdminTmiManagementPage", () => {
 
     expect(await screen.findByRole("heading", { name: "Quản lý GDS Point Rewards" })).toBeInTheDocument();
     expect(screen.getByText("Chưa có phần thưởng.")).toBeInTheDocument();
-    expect(screen.getByText("Chưa có redemption.")).toBeInTheDocument();
-    expect(screen.getByText("Chưa có ledger entry.")).toBeInTheDocument();
+    expect(screen.getByText("Chưa có lượt đổi thưởng.")).toBeInTheDocument();
+    expect(screen.getByText("Chưa có giao dịch.")).toBeInTheDocument();
   });
 
   it("creates a reward using the admin form and keeps the save disabled while pending", async () => {
