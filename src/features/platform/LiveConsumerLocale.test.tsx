@@ -51,7 +51,7 @@ it.each(['student', 'instructor'])('relocalizes the %s assignment due date in bo
 
 it('relocalizes admin numbers and every operational signal in both directions', () => {
   const overview = { users: { total: 1234, suspended: 1234, inactive: 1234 }, roles: { student: 1234, instructor: 1234, platformAdmin: 1234 }, courses: { total: 1234, draft: 1234 }, enrollments: { active: 1234 }, certificates: { issued: 1234 }, aiUsage: { messages: 1234 }, community: { posts: 1234 }, library: { resources: 1234 }, classrooms: { total: 1234, live: 1234, scheduled: 1234 } };
-  render(<PlatformProvider><Switch /><AdminDashboardOverview fullName='Authored Admin' overview={overview as Parameters<typeof AdminDashboardOverview>[0]['overview']} /></PlatformProvider>);
+  render(<PlatformProvider><Switch /><MemoryRouter><AdminDashboardOverview fullName='Authored Admin' overview={overview as Parameters<typeof AdminDashboardOverview>[0]['overview']} /></MemoryRouter></PlatformProvider>);
   for (const locale of ['vi', 'en', 'vi']) {
     if (locale === 'en' || document.documentElement.lang === 'en') toggle();
     const number = locale === 'vi' ? '1.234' : '1,234';
