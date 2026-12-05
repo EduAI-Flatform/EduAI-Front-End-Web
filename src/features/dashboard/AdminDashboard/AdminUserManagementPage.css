@@ -537,3 +537,9 @@
     display: grid;
   }
 }
+
+.admin-user-filter-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+.admin-user-filter-actions button[type="button"] { background: hsl(var(--card)); color: hsl(var(--foreground)); }
+.admin-user-detail { min-width: 0; overflow-wrap: anywhere; }
+.admin-user-dialog__content { max-height: calc(100dvh - 2rem); overflow-y: auto; }
+.admin-user-filter-actions button { min-height: 44px; }
