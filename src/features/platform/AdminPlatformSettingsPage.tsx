@@ -40,7 +40,7 @@ const groupNames: Record<PlatformGroup, [string, string]> = {
   operations: ["Vận hành", "Operations"],
 };
 export function AdminPlatformSettingsPage() {
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const requestedGroup = searchParams.get('group');
   const initialGroup: PlatformGroup = PLATFORM_GROUPS.find(value => value === requestedGroup) ?? 'branding';
   const { t, locale } = usePlatform();
@@ -67,8 +67,8 @@ export function AdminPlatformSettingsPage() {
   const operationLock = useRef(false);
   const activeGroup = useRef(initialGroup);
   useEffect(() => {
-    const next = PLATFORM_GROUPS.find(value => value === requestedGroup);
-    if (next) chooseGroup(next);
+    const next = PLATFORM_GROUPS.find(value => value === requestedGroup) ?? 'branding';
+    if (next !== activeGroup.current) chooseGroup(next);
   }, [requestedGroup]);
   const load = async () => {
     const next = await platformSettingsService.state();
@@ -165,7 +165,11 @@ export function AdminPlatformSettingsPage() {
             <select
               value={group}
               disabled={busy}
-              onChange={(e) => chooseGroup(e.target.value as PlatformGroup)}
+              onChange={(e) => {
+                const next = e.target.value as PlatformGroup;
+                chooseGroup(next);
+                setSearchParams(old => { const params = new URLSearchParams(old); if (next === "branding") params.delete("group"); else params.set("group", next); return params; }, { replace: true });
+              }}
             >
               {PLATFORM_GROUPS.map((g) => (
                 <option key={g} value={g}>
