@@ -1,3 +1,4 @@
+import { MemoryRouter } from "react-router-dom";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -74,7 +75,7 @@ describe("AdminCommercePage", () => {
 
   it("updates the current catalog with server version and no historical totals", async () => {
     const user = userEvent.setup();
-    render(<AdminCommercePage />);
+    render(<MemoryRouter><AdminCommercePage /></MemoryRouter>);
     await user.click(await screen.findByRole("button", { name: "Chỉnh sửa NestJS Production" }));
     const price = screen.getByLabelText("Giá hiện tại (đồng)");
     await user.clear(price); await user.type(price, "300000");
@@ -86,14 +87,14 @@ describe("AdminCommercePage", () => {
   });
 
   it("shows the irreversible archive warning before disabling an active product", async () => {
-    const user = userEvent.setup(); render(<AdminCommercePage />);
+    const user = userEvent.setup(); render(<MemoryRouter><AdminCommercePage /></MemoryRouter>);
     await user.click(await screen.findByRole("button", { name: "Chỉnh sửa NestJS Production" }));
     await user.click(screen.getByRole("checkbox", { name: "Cho phép bán khóa học này" }));
     expect(screen.getByText(/lưu trữ vĩnh viễn định danh sản phẩm/i)).toBeInTheDocument();
   });
 
   it("loads read-only safe order lifecycle details", async () => {
-    const user = userEvent.setup(); render(<AdminCommercePage />);
+    const user = userEvent.setup(); render(<MemoryRouter><AdminCommercePage /></MemoryRouter>);
     await user.click(screen.getByRole("tab", { name: /Đơn hàng/ }));
     await user.click(await screen.findByRole("button", { name: "Xem đơn EDU-ORDER-1" }));
     expect(await screen.findByRole("heading", { name: "EDU-ORDER-1" })).toBeInTheDocument();
@@ -118,7 +119,7 @@ describe("AdminCommercePage", () => {
     };
     commerceApi.getOrder.mockResolvedValue(refundOrder);
     vi.spyOn(window, "confirm").mockReturnValue(true);
-    render(<AdminCommercePage />);
+    render(<MemoryRouter><AdminCommercePage /></MemoryRouter>);
     await user.click(screen.getByRole("tab", { name: /Đơn hàng/ }));
     await user.click(await screen.findByRole("button", { name: "Xem đơn EDU-ORDER-1" }));
     expect(screen.queryByText(/immutable review evidence|does not initiate a payout/i)).not.toBeInTheDocument();
@@ -139,7 +140,7 @@ describe("AdminCommercePage", () => {
       .mockReturnValueOnce(stale.promise)
       .mockResolvedValueOnce({ items: [item], page: 1, pageSize: 25, total: 1, totalPages: 1 });
     const user = userEvent.setup();
-    render(<AdminCommercePage />);
+    render(<MemoryRouter><AdminCommercePage /></MemoryRouter>);
     await user.click(screen.getByRole("button", { name: "Áp dụng bộ lọc" }));
     expect(await screen.findByText("NestJS Production")).toBeInTheDocument();
     stale.reject(new Error("stale failure"));
@@ -148,7 +149,7 @@ describe("AdminCommercePage", () => {
 
   it("shows sanitized review evidence and submits the constrained resolution", async () => {
     const user = userEvent.setup();
-    render(<AdminCommercePage />);
+    render(<MemoryRouter><AdminCommercePage /></MemoryRouter>);
     await user.click(screen.getByRole("tab", { name: "Đối soát" }));
     await user.click(await screen.findByRole("button", { name: "Kiểm tra đơn EDU-ORDER-1" }));
     expect(screen.getAllByText("PROVIDER_STATUS_UNAVAILABLE").length).toBeGreaterThan(0);
@@ -162,7 +163,7 @@ describe("AdminCommercePage", () => {
 
   it("requires explicit external-action confirmation before recording a refund", async () => {
     const user = userEvent.setup();
-    render(<AdminCommercePage />);
+    render(<MemoryRouter><AdminCommercePage /></MemoryRouter>);
     await user.click(screen.getByRole("tab", { name: /Hoàn tiền/ }));
     await user.click(await screen.findByRole("button", { name: /EDU-ORDER-1/ }));
     const record = screen.getByRole("button", { name: "Ghi nhận hoàn tiền bên ngoài" });
