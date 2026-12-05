@@ -110,7 +110,7 @@ test("admin can draft, preview, approve and schedule branding in VI and EN", asy
       ),
     ).toBe(true);
   }
-  await page.getByLabel("Tên", { exact: true }).fill("GDS Education");
+  await page.getByLabel("Tên thương hiệu", { exact: true }).fill("GDS Education");
   await page
     .getByRole("button", { name: "Lưu bản nháp mới", exact: true })
     .click();
