@@ -4,7 +4,7 @@ import { SystemValue } from '@/features/platform/SystemText';
 import { currentSystemLocale } from "../../platform/translate-system-message";
 import { SystemText, useSystemMessages } from "../../platform/SystemText";
 import { Percent, Plus, Save, ShieldCheck, Ticket, X } from "lucide-react";
-import { FormEvent, useEffect, useMemo, useState } from "react";
+import { FormEvent, useEffect, useRef, useState } from "react";
 import {
   adminVoucherService,
   getVoucherErrorMessage,
@@ -59,6 +59,10 @@ export function AdminVoucherManagementPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [historyLoading, setHistoryLoading] = useState(false);
+  const [historyError, setHistoryError] = useState<string | null>(null);
+  const historyRequest = useRef(0);
+  const saveLock = useRef(false);
 
   async function loadVouchers() {
     setIsLoading(true);
@@ -74,29 +78,46 @@ export function AdminVoucherManagementPage() {
 
   useEffect(() => {
     void loadVouchers();
+    return () => { historyRequest.current++; };
   }, []);
 
   function startCreate() {
+    historyRequest.current++;
+    setHistoryLoading(false);
+    setHistoryError(null);
     setSelected(null);
     setHistory(null);
     setForm(emptyForm);
     setError(null);
   }
 
+  async function loadHistory(id: string) {
+    const requestId = ++historyRequest.current;
+    setHistory(null);
+    setHistoryError(null);
+    setHistoryLoading(true);
+    try {
+      const result = await adminVoucherService.redemptions(id);
+      if (requestId === historyRequest.current) setHistory(result);
+    } catch (requestError) {
+      if (requestId === historyRequest.current) setHistoryError(getVoucherErrorMessage(requestError));
+    } finally {
+      if (requestId === historyRequest.current) setHistoryLoading(false);
+    }
+  }
+
   async function selectVoucher(voucher: Voucher) {
     setSelected(voucher);
     setForm(toForm(voucher));
-    try {
-      setHistory(await adminVoucherService.redemptions(voucher.id));
-      setError(null);
-    } catch (requestError) {
-      setError(getVoucherErrorMessage(requestError));
-    }
+    await loadHistory(voucher.id);
   }
 
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (saveLock.current) return;
+    saveLock.current = true;
     setIsSaving(true);
+    setError(null);
     try {
       const input = toMutationInput(form);
       const saved = selected
@@ -107,14 +128,12 @@ export function AdminVoucherManagementPage() {
     } catch (requestError) {
       setError(getVoucherErrorMessage(requestError));
     } finally {
+      saveLock.current = false;
       setIsSaving(false);
     }
   }
 
-  const title = useMemo(
-    () => (selected ? `Voucher ${selected.code}` : "Tạo voucher"),
-    [selected],
-  );
+  const title = selected ? `Voucher ${selected.code}` : t("Tạo voucher", "Create voucher");
 
   return (
     <div className="admin-voucher-page">
@@ -124,7 +143,7 @@ export function AdminVoucherManagementPage() {
           <h1><SystemText message={"Quản lý voucher"} /></h1>
           <span><SystemText message={"Giá và điều kiện luôn được hệ thống xác nhận."} /></span>
         </div>
-        <button className="admin-voucher-page__primary" onClick={startCreate} type="button">
+        <button className="admin-voucher-page__primary" onClick={startCreate} disabled={isSaving} type="button">
           <Plus aria-hidden="true" /> <SystemText message={"Tạo voucher"} />
         </button>
       </header>
@@ -135,16 +154,18 @@ export function AdminVoucherManagementPage() {
         <section className="admin-voucher-panel" aria-label={messageForUi("Danh sách voucher")}>
           <div className="admin-voucher-panel__heading">
             <div><Ticket aria-hidden="true" /><h2><SystemText message={"Chính sách voucher"} /></h2></div>
-            <span>{page?.total ?? 0} <SystemText message={"mã"} /></span>
+            <span>{page?.total ?? "—"} <SystemText message={"mã"} /></span>
           </div>
           {isLoading ? <p role="status"><SystemText message={"Đang tải voucher..."} /></p> : null}
-          {!isLoading && !page?.items.length ? <p className="admin-voucher-empty"><SystemText message={"Chưa có voucher."} /></p> : null}
+          {!isLoading && !error && !page?.items.length ? <p className="admin-voucher-empty"><SystemText message={"Chưa có voucher."} /></p> : null}
           <div className="admin-voucher-list">
             {page?.items.map((voucher) => (
               <button
                 className={selected?.id === voucher.id ? "admin-voucher-list__item admin-voucher-list__item--active" : "admin-voucher-list__item"}
                 key={voucher.id}
                 onClick={() => void selectVoucher(voucher)}
+                aria-pressed={selected?.id === voucher.id}
+                disabled={isSaving}
                 type="button"
               >
                 <span><strong>{voucher.code}</strong><small><SystemValue render={() => (voucher.kind === "percentage" ? `${voucher.value}%` : `${voucher.value.toLocaleString(currentSystemLocale())} ${voucher.currency}`)} /></small></span>
@@ -159,7 +180,7 @@ export function AdminVoucherManagementPage() {
             <div><ShieldCheck aria-hidden="true" /><h2>{title}</h2></div>
             {selected ? <span>{selected.redeemedCount} <SystemText message={"lượt đã dùng"} /></span> : null}
           </div>
-          <form className="admin-voucher-form" onSubmit={save}>
+          <form className="admin-voucher-form" onSubmit={save}><fieldset className="admin-voucher-form__fields" disabled={isSaving}>
             <label><SystemText message={"Mã voucher"} /><input required value={form.code} onChange={(event) => setForm({ ...form, code: event.target.value })} /></label>
             <div className="admin-voucher-form__split">
               <label><SystemText message={"Loại"} /><select value={form.kind} onChange={(event) => setForm({ ...form, kind: event.target.value as VoucherForm["kind"] })}><option value="percentage"><SystemText message={"Phần trăm"} /></option><option value="fixed"><SystemText message={"Số tiền cố định"} /></option></select></label>
@@ -181,14 +202,14 @@ export function AdminVoucherManagementPage() {
             <label><SystemText message={"Phạm vi đường dẫn danh mục"} /><input value={form.categorySlugs} onChange={(event) => setForm({ ...form, categorySlugs: event.target.value })} /></label>
             <label><SystemText message={"Phạm vi người dùng đủ điều kiện"} /><input value={form.eligibleUserIds} onChange={(event) => setForm({ ...form, eligibleUserIds: event.target.value })} /></label>
             <button className="admin-voucher-page__primary" disabled={isSaving} type="submit"><Save aria-hidden="true" />{isSaving ? <SystemText message={"Đang lưu..."} /> : <SystemText message={"Lưu chính sách"} />}</button>
-          </form>
+          </fieldset></form>
         </section>
       </div>
 
       {selected ? (
         <section className="admin-voucher-panel admin-voucher-history" aria-label={messageForUi("Lịch sử redemption")}>
-          <div className="admin-voucher-panel__heading"><div><Percent aria-hidden="true" /><h2><SystemText message={"Lịch sử sử dụng"} /></h2></div><span>{history?.total ?? 0} <SystemText message={"lượt sử dụng"} /></span></div>
-          {!history?.items.length ? <p className="admin-voucher-empty"><SystemText message={"Chưa có redemption."} /></p> : <div className="admin-voucher-history__table"><table><thead><tr><th><SystemText message={"Người dùng"} /></th><th><SystemText message="Khóa học" /></th><th><SystemText message={"Giảm"} /></th><th><SystemText message={"Thời điểm"} /></th></tr></thead><tbody>{history.items.map((item) => <tr key={item.id}><td data-label={messageForUi("Người dùng")}>{item.userId}</td><td data-label={messageForUi("Khóa học")}>{item.courseId}</td><td data-label={messageForUi("Giảm")}><SystemValue render={() => (item.discountAmountMinor.toLocaleString(currentSystemLocale()))} /> {item.currency}</td><td data-label={messageForUi("Thời điểm")}><SystemValue render={() => (new Date(item.createdAt).toLocaleString(currentSystemLocale()))} /></td></tr>)}</tbody></table></div>}
+          <div className="admin-voucher-panel__heading"><div><Percent aria-hidden="true" /><h2><SystemText message={"Lịch sử sử dụng"} /></h2></div><span>{history?.total ?? "—"} <SystemText message={"lượt sử dụng"} /></span></div>
+{historyLoading ? <p role="status">{t("Đang tải lịch sử…", "Loading history…")}</p> : historyError ? <div role="alert"><SystemText message={historyError} /> <button type="button" onClick={() => void loadHistory(selected.id)}>{t("Thử lại", "Retry")}</button></div> : !history?.items.length ? <p className="admin-voucher-empty">{t("Chưa có lượt sử dụng.", "No redemptions yet.")}</p> : <div className="admin-voucher-history__table"><table><thead><tr><th><SystemText message={"Người dùng"} /></th><th><SystemText message="Khóa học" /></th><th><SystemText message={"Giảm"} /></th><th><SystemText message={"Thời điểm"} /></th></tr></thead><tbody>{history.items.map((item) => <tr key={item.id}><td data-label={messageForUi("Người dùng")}>{item.userId}</td><td data-label={messageForUi("Khóa học")}>{item.courseId}</td><td data-label={messageForUi("Giảm")}><SystemValue render={() => (item.discountAmountMinor.toLocaleString(currentSystemLocale()))} /> {item.currency}</td><td data-label={messageForUi("Thời điểm")}><SystemValue render={() => (new Date(item.createdAt).toLocaleString(currentSystemLocale()))} /></td></tr>)}</tbody></table></div>}
         </section>
       ) : null}
     </div>
