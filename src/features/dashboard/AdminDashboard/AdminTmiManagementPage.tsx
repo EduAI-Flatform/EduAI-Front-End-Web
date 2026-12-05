@@ -4,7 +4,7 @@ import { SystemValue } from '@/features/platform/SystemText';
 import { currentSystemLocale } from "../../platform/translate-system-message";
 import { SystemText, useSystemMessages } from "../../platform/SystemText";
 import { Coins, History, Plus, Save, ShieldCheck, Undo2 } from "lucide-react";
-import { FormEvent, useCallback, useEffect, useState } from "react";
+import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import {
   adminTmiService,
   getTmiErrorMessage,
@@ -88,6 +88,7 @@ export function AdminTmiManagementPage() {
   const [mutating, setMutating] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
+  const operationLock = useRef(false);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -124,6 +125,8 @@ export function AdminTmiManagementPage() {
 
   async function saveReward(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (operationLock.current) return;
+    operationLock.current = true;
     setSaving(true);
     setError(null);
     try {
@@ -136,12 +139,15 @@ export function AdminTmiManagementPage() {
     } catch (requestError) {
       setError(getTmiErrorMessage(requestError));
     } finally {
+      operationLock.current = false;
       setSaving(false);
     }
   }
 
   async function adjustBalance(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (operationLock.current) return;
+    operationLock.current = true;
     setMutating(true);
     setError(null);
     try {
@@ -152,12 +158,14 @@ export function AdminTmiManagementPage() {
     } catch (requestError) {
       setError(getTmiErrorMessage(requestError));
     } finally {
+      operationLock.current = false;
       setMutating(false);
     }
   }
 
   async function confirmRefund() {
-    if (!pendingRefund) return;
+    if (!pendingRefund || operationLock.current) return;
+    operationLock.current = true;
     setMutating(true);
     setError(null);
     try {
@@ -168,6 +176,7 @@ export function AdminTmiManagementPage() {
     } catch (requestError) {
       setError(getTmiErrorMessage(requestError));
     } finally {
+      operationLock.current = false;
       setMutating(false);
     }
   }
@@ -180,7 +189,7 @@ export function AdminTmiManagementPage() {
           <h1><SystemText message={"Quản lý GDS Point Rewards"} /></h1>
           <span><SystemText message={"Danh mục, lịch sử điểm và các thay đổi đều được hệ thống xác nhận theo quyền quản trị."} /></span>
         </div>
-        <button className="admin-tmi-page__primary" type="button" onClick={startCreate}><Plus aria-hidden="true" /> <SystemText message={"Tạo phần thưởng"} /></button>
+        <button className="admin-tmi-page__primary" type="button" onClick={startCreate} disabled={saving || mutating}><Plus aria-hidden="true" /> <SystemText message={"Tạo phần thưởng"} /></button>
       </header>
 
       {error ? <p className="admin-tmi-page__alert" role="alert"><SystemText message={error} /></p> : null}
@@ -192,7 +201,7 @@ export function AdminTmiManagementPage() {
           {loading ? <p role="status"><SystemText message={"Đang tải catalog..."} /></p> : null}
           {!loading && !rewards.length ? <p className="admin-tmi-page__empty"><SystemText message={"Chưa có phần thưởng."} /></p> : null}
           <div className="admin-tmi-list">
-            {rewards.map((reward) => <button className={selected?.id === reward.id ? "admin-tmi-list__item admin-tmi-list__item--active" : "admin-tmi-list__item"} key={reward.id} type="button" onClick={() => selectReward(reward)}><span><strong>{reward.title}</strong><small><SystemValue render={() => (reward.cost.toLocaleString(currentSystemLocale()))} /> GDS Point · {tmiRewardKindLabel(reward.kind, t)}</small></span><em className={`admin-tmi-status admin-tmi-status--${reward.status}`}>{tmiRewardStatusLabel(reward.status, t)}</em></button>)}
+            {rewards.map((reward) => <button className={selected?.id === reward.id ? "admin-tmi-list__item admin-tmi-list__item--active" : "admin-tmi-list__item"} key={reward.id} type="button" onClick={() => selectReward(reward)} aria-pressed={selected?.id === reward.id} disabled={saving || mutating}><span><strong>{reward.title}</strong><small><SystemValue render={() => (reward.cost.toLocaleString(currentSystemLocale()))} /> GDS Point · {tmiRewardKindLabel(reward.kind, t)}</small></span><em className={`admin-tmi-status admin-tmi-status--${reward.status}`}>{tmiRewardStatusLabel(reward.status, t)}</em></button>)}
           </div>
         </section>
 
@@ -212,31 +221,31 @@ export function AdminTmiManagementPage() {
               <label><SystemText message="Trạng thái" /><select value={form.status} onChange={(event) => setForm({ ...form, status: event.target.value as TmiRewardStatus })}><option value="draft"><SystemText message={"Nháp"} /></option><option value="active"><SystemText message={"Đang bật"} /></option><option value="disabled"><SystemText message={"Đã tắt"} /></option><option value="expired"><SystemText message={"Hết hạn"} /></option></select></label>
             </div>
             <label><SystemText message={"Siêu dữ liệu kho quà (JSON)"} /><small><SystemText message={"Không nhập secret hoặc dữ liệu thanh toán."} /></small><textarea value={form.inventoryMetadata} onChange={(event) => setForm({ ...form, inventoryMetadata: event.target.value })} /></label>
-            <button className="admin-tmi-page__primary" disabled={saving} type="submit"><Save aria-hidden="true" /> {saving ? <SystemText message={"Đang lưu..."} /> : <SystemText message={"Lưu phần thưởng"} />}</button>
+            <button className="admin-tmi-page__primary" disabled={saving || mutating} type="submit"><Save aria-hidden="true" /> {saving ? <SystemText message={"Đang lưu..."} /> : <SystemText message={"Lưu phần thưởng"} />}</button>
           </form>
         </section>
       </div>
 
       <section className="admin-tmi-panel" aria-label={messageForUi("Điều chỉnh số dư GDS Point")}>
-        <div className="admin-tmi-panel__heading"><div><ShieldCheck aria-hidden="true" /><h2><SystemText message={"Điều chỉnh số dư"} /></h2></div><span><SystemText message={"Reason và adjustment key bắt buộc"} /></span></div>
+        <div className="admin-tmi-panel__heading"><div><ShieldCheck aria-hidden="true" /><h2><SystemText message={"Điều chỉnh số dư"} /></h2></div><span>{t("Bắt buộc nhập lý do và mã điều chỉnh", "Reason and adjustment key are required")}</span></div>
         <form className="admin-tmi-form admin-tmi-form--adjustment" onSubmit={adjustBalance}>
           <label><SystemText message={"Mã người dùng"} /><input required aria-label={messageForUi("User ID điều chỉnh")} value={adjustment.userId} onChange={(event) => setAdjustment({ ...adjustment, userId: event.target.value })} /></label>
           <label><SystemText message={"Số GDS Point"} /><input required min="1" type="number" value={adjustment.amount} onChange={(event) => setAdjustment({ ...adjustment, amount: event.target.value })} /></label>
           <label><SystemText message={"Hướng"} /><select value={adjustment.direction} onChange={(event) => setAdjustment({ ...adjustment, direction: event.target.value as "credit" | "debit" })}><option value="credit"><SystemText message={"Cộng"} /></option><option value="debit"><SystemText message={"Trừ"} /></option></select></label>
           <label><SystemText message={"Mã điều chỉnh"} /><input required minLength={8} value={adjustment.adjustmentKey} onChange={(event) => setAdjustment({ ...adjustment, adjustmentKey: event.target.value })} /></label>
           <label><SystemText message={"Lý do"} /><input required minLength={3} value={adjustment.reason} onChange={(event) => setAdjustment({ ...adjustment, reason: event.target.value })} /></label>
-          <button className="admin-tmi-page__primary" disabled={mutating} type="submit">{mutating ? <SystemText message={"Đang ghi..."} /> : <SystemText message={"Ghi điều chỉnh"} />}</button>
+          <button className="admin-tmi-page__primary" disabled={saving || mutating} type="submit">{mutating ? <SystemText message={"Đang ghi..."} /> : <SystemText message={"Ghi điều chỉnh"} />}</button>
         </form>
       </section>
 
       <div className="admin-tmi-page__history-grid">
         <section className="admin-tmi-panel" aria-label={messageForUi("Lịch sử redemption GDS Point")}>
           <div className="admin-tmi-panel__heading"><div><Undo2 aria-hidden="true" /><h2><SystemText message={"Lượt đổi thưởng"} /></h2></div><span>{redemptions.length} <SystemText message={"bản ghi"} /></span></div>
-          {!redemptions.length ? <p className="admin-tmi-page__empty"><SystemText message={"Chưa có redemption."} /></p> : <div className="admin-tmi-table-wrap"><table><thead><tr><th><SystemText message={"Người dùng"} /></th><th><SystemText message={"Phần thưởng"} /></th><th><SystemText message={"Chi phí"} /></th><th><SystemText message={"Thao tác"} /></th></tr></thead><tbody>{redemptions.map((item) => <tr key={item.id}><td>{item.userId}</td><td>{item.reward.title}</td><td><SystemValue render={() => (item.cost.toLocaleString(currentSystemLocale()))} /> GDS Point</td><td><button type="button" onClick={() => setPendingRefund(item)} disabled={mutating}><SystemText message={"Hoàn"} /></button></td></tr>)}</tbody></table></div>}
+          {!redemptions.length ? <p className="admin-tmi-page__empty">{t("Chưa có lượt đổi thưởng.", "No redemptions yet.")}</p> : <div className="admin-tmi-table-wrap"><table><thead><tr><th><SystemText message={"Người dùng"} /></th><th><SystemText message={"Phần thưởng"} /></th><th><SystemText message={"Chi phí"} /></th><th><SystemText message={"Thao tác"} /></th></tr></thead><tbody>{redemptions.map((item) => <tr key={item.id}><td>{item.userId}</td><td>{item.reward.title}</td><td><SystemValue render={() => (item.cost.toLocaleString(currentSystemLocale()))} /> GDS Point</td><td><button type="button" onClick={() => setPendingRefund(item)} disabled={saving || mutating}><SystemText message={"Hoàn"} /></button></td></tr>)}</tbody></table></div>}
         </section>
         <section className="admin-tmi-panel" aria-label={messageForUi("Lịch sử ledger GDS Point")}>
           <div className="admin-tmi-panel__heading"><div><History aria-hidden="true" /><h2><SystemText message={"Sổ giao dịch"} /></h2></div><span>{ledger.length} <SystemText message={"bản ghi"} /></span></div>
-          {!ledger.length ? <p className="admin-tmi-page__empty"><SystemText message={"Chưa có ledger entry."} /></p> : <div className="admin-tmi-table-wrap"><table><thead><tr><th><SystemText message={"Người dùng"} /></th><th><SystemText message={"Loại"} /></th><th><SystemText message={"Số tiền"} /></th><th><SystemText message={"Nguồn"} /></th></tr></thead><tbody>{ledger.map((item) => <tr key={item.id}><td>{item.userId}</td><td>{tmiLedgerKindLabel(item.kind, t)}</td><td><SystemValue render={() => (item.amount.toLocaleString(currentSystemLocale()))} /> GDS Point</td><td>{tmiLedgerSourceLabel(item.sourceType, t)}<small><SystemValue render={() => (formatDate(item.occurredAt))} /></small></td></tr>)}</tbody></table></div>}
+          {!ledger.length ? <p className="admin-tmi-page__empty">{t("Chưa có giao dịch.", "No ledger entries yet.")}</p> : <div className="admin-tmi-table-wrap"><table><thead><tr><th><SystemText message={"Người dùng"} /></th><th><SystemText message={"Loại"} /></th><th><SystemText message={"Số tiền"} /></th><th><SystemText message={"Nguồn"} /></th></tr></thead><tbody>{ledger.map((item) => <tr key={item.id}><td>{item.userId}</td><td>{tmiLedgerKindLabel(item.kind, t)}</td><td><SystemValue render={() => (item.amount.toLocaleString(currentSystemLocale()))} /> GDS Point</td><td>{tmiLedgerSourceLabel(item.sourceType, t)}<small><SystemValue render={() => (formatDate(item.occurredAt))} /></small></td></tr>)}</tbody></table></div>}
         </section>
       </div>
 
