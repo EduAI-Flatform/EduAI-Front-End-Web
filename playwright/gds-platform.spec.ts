@@ -30,6 +30,14 @@ test("admin can draft, preview, approve and schedule branding in VI and EN", asy
     const request = route.request(),
       path = new URL(request.url()).pathname.replace("/api/v1", "");
     let data: unknown;
+    if (path.startsWith("/media/public/") && request.method() === "GET") {
+      await route.fulfill({
+        status: 200,
+        contentType: "image/svg+xml",
+        body: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1"><rect width="1" height="1" fill="#4700f4"/></svg>',
+      });
+      return;
+    }
     if (path === "/platform/settings") data = { settings };
     else if (path === "/admin/platform/brand-assets" && request.method() === "POST") data = { url: "/api/v1/media/public/brand-assets/00000000-0000-4000-8000-000000000001.png" };
     else if (path === "/admin/platform/settings")
