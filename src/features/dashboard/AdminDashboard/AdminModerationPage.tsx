@@ -94,22 +94,28 @@ export function AdminModerationPage() {
   const [isMutating, setIsMutating] = useState(false);
   const [mutationError, setMutationError] = useState<string | null>(null);
   const detailRequestId = useRef(0);
+  const queueRequestId = useRef(0);
+  const mutationLock = useRef(false);
 
   const loadQueue = useCallback(async (request: AdminModerationQuery) => {
+    const requestId = ++queueRequestId.current;
     setIsLoading(true);
     setListError(null);
     try {
-      setPage(await adminModerationService.list(request));
+      const result = await adminModerationService.list(request);
+      if (requestId === queueRequestId.current) setPage(result);
     } catch (error) {
+      if (requestId !== queueRequestId.current) return;
       setPage(null);
       setListError(getAdminModerationErrorMessage(error));
     } finally {
-      setIsLoading(false);
+      if (requestId === queueRequestId.current) setIsLoading(false);
     }
   }, []);
 
   useEffect(() => {
     void loadQueue(query);
+    return () => { queueRequestId.current++; };
   }, [loadQueue, query]);
 
   async function selectTarget(item: AdminModerationItem) {
@@ -160,7 +166,9 @@ export function AdminModerationPage() {
   }
 
   async function confirmMutation() {
-    if (!detail || !pendingAction || reason.trim().length < 3) return;
+    if (!detail || !pendingAction || reason.trim().length < 3 || mutationLock.current) return;
+    mutationLock.current = true;
+    const requestId = detailRequestId.current;
     const target = detail.item;
     setIsMutating(true);
     setMutationError(null);
@@ -170,7 +178,7 @@ export function AdminModerationPage() {
         target.id,
         { action: pendingAction, reason: reason.trim() },
       );
-      setDetail((current) => (current ? { ...current, item: updated } : current));
+      if (requestId === detailRequestId.current) setDetail((current) => (current?.item.id === target.id ? { ...current, item: updated } : current));
       setPage((current) =>
         current
           ? {
@@ -187,11 +195,12 @@ export function AdminModerationPage() {
         loadQueue(query),
         adminModerationService
           .get(target.targetType, target.id)
-          .then((refreshed) => setDetail(refreshed)),
+          .then((refreshed) => { if (requestId === detailRequestId.current) setDetail(refreshed); }),
       ]);
     } catch (error) {
       setMutationError(getAdminModerationErrorMessage(error));
     } finally {
+      mutationLock.current = false;
       setIsMutating(false);
     }
   }
@@ -217,7 +226,7 @@ export function AdminModerationPage() {
           <span><SystemText message={"Loại nội dung"} /></span>
           <select
             aria-label={messageForUi("Loại nội dung")}
-            disabled={isLoading}
+            disabled={isLoading || isMutating}
             onChange={(event) =>
               setTargetType(event.target.value as AdminModerationTargetType)
             }
@@ -235,7 +244,7 @@ export function AdminModerationPage() {
           <span><SystemText message={"Trạng thái kiểm duyệt"} /></span>
           <select
             aria-label={messageForUi("Trạng thái kiểm duyệt")}
-            disabled={isLoading}
+            disabled={isLoading || isMutating}
             onChange={(event) =>
               setStatus(event.target.value as AdminModerationStatus | "")
             }
@@ -244,7 +253,7 @@ export function AdminModerationPage() {
             <option value=""><SystemText message={"Tất cả trạng thái"} /></option>
             {Object.entries(STATUS_LABELS).map(([value, label]) => (
               <option key={value} value={value}>
-                {label}
+                <SystemText message={label} />
               </option>
             ))}
           </select>
@@ -256,7 +265,7 @@ export function AdminModerationPage() {
             <Search aria-hidden="true" />
             <input
               aria-label={messageForUi("Tìm nội dung")}
-              disabled={isLoading}
+              disabled={isLoading || isMutating}
               onChange={(event) => setSearch(event.target.value)}
               placeholder={messageForUi("Tiêu đề hoặc nội dung")}
               type="search"
@@ -265,7 +274,7 @@ export function AdminModerationPage() {
           </span>
         </label>
 
-        <button disabled={isLoading} type="submit">
+        <button disabled={isLoading || isMutating} type="submit">
           <SystemText message={"Áp dụng bộ lọc"} />
         </button>
       </form>
@@ -303,7 +312,7 @@ export function AdminModerationPage() {
           isLoading={isDetailLoading}
           isMutating={isMutating}
           onAction={requestAction}
-          onClose={clearSelection}
+          onClose={() => { if (!isMutating) clearSelection(); }}
           onRetry={() => {
             const selected = page?.items.find((item) => item.id === selectedId);
             if (selected) void selectTarget(selected);
@@ -313,7 +322,7 @@ export function AdminModerationPage() {
 
       {page && page.total > 0 ? (
         <ModerationPagination
-          disabled={isLoading}
+          disabled={isLoading || isMutating}
           onPage={(nextPage) => {
             clearSelection();
             setQuery((current) => ({ ...current, page: nextPage }));
