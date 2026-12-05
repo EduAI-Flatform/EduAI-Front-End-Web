@@ -4,6 +4,7 @@ import { SystemText, useSystemMessages } from '@/features/platform/SystemText';
 import { useCallback, useEffect, useRef, useState } from "react";
 import { adminJobService, getJobError, type JobApplicationPage, type JobApplicationStatus } from "../../services/job.service";
 import "./job-applications.css";
+import "../dashboard/AdminDashboard/AdminCareerQueue.css";
 
 const nextStatuses: JobApplicationStatus[] = ["reviewing", "shortlisted", "accepted", "rejected"];
 
@@ -40,7 +41,7 @@ export function AdminJobApplicationsPage() {
     catch (reason) { setError(getJobError(reason)); }
     finally { operationLock.current = false; setPending(null); }
   }
-  const formatDate = (value: string) => new Intl.DateTimeFormat(locale === "vi" ? "vi-VN" : "en-US", { dateStyle: "medium", timeStyle: "short" }).format(new Date(value));
+  const formatDate = (value: string) => { const date = new Date(value); return Number.isNaN(date.getTime()) ? "—" : new Intl.DateTimeFormat(locale === "vi" ? "vi-VN" : "en-US", { dateStyle: "medium", timeStyle: "short" }).format(date); };
   return <div className="job-applications admin-job-applications">
     <header><p><SystemText message="Quy trình riêng tư" /></p><h1><SystemText message="Quản lý hồ sơ ứng tuyển" /></h1><span><SystemText message="Chỉ quản trị viên có quyền xem và chuyển trạng thái." /></span></header>
     {error && <p role="alert"><SystemText message={error} /></p>}
