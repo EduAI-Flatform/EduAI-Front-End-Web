@@ -29,9 +29,27 @@ describe("mentor role surfaces", () => {
   });
 
   it("lets administrators approve a mentor profile", async () => {
+    mocks.list.mockResolvedValueOnce({ items: [mentor], page: 1, pageSize: 20, total: 1, totalPages: 1 }).mockResolvedValueOnce({ items: [{ ...mentor, status: "approved" }], page: 1, pageSize: 20, total: 1, totalPages: 1 });
     render(<AdminMentorApprovalPage />);
     fireEvent.click(await screen.findByRole("button", { name: "Duyệt" }));
     await waitFor(() => expect(mocks.setApproval).toHaveBeenCalledWith("mentor-id", "approved"));
+    expect(await screen.findByText(/Đã duyệt hồ sơ. Cố vấn cần bật hoạt động/)).toBeVisible();
+    expect(await screen.findByRole("button", { name: "Thu hồi phê duyệt" })).toBeEnabled();
+    expect(screen.queryByRole("button", { name: "Duyệt", exact: true })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Từ chối" })).not.toBeInTheDocument();
+    expect(screen.getByText("Chưa bật hoạt động")).toBeVisible();
+  });
+
+  it("requires confirmation before revoking an approved profile", async () => {
+    const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
+    try {
+      mocks.list.mockResolvedValue({ items: [{ ...mentor, status: "approved", isActive: true }], page: 1, pageSize: 20, total: 1, totalPages: 1 });
+      render(<AdminMentorApprovalPage />);
+      fireEvent.click(await screen.findByRole("button", { name: "Thu hồi phê duyệt" }));
+      expect(confirm).toHaveBeenCalledOnce();
+      expect(mocks.setApproval).not.toHaveBeenCalled();
+      expect(screen.getByText("Đang hoạt động")).toBeVisible();
+    } finally { confirm.mockRestore(); }
   });
 
   it("shows canonical booking time/history and lets the other party accept a proposal", async () => {

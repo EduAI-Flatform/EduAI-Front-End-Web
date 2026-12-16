@@ -92,6 +92,14 @@ describe("AdminDashboard", () => {
     expect(await screen.findByRole("heading", { name: "Tổng quan nền tảng" })).toBeVisible();
   });
 
+  it("omits the public homepage from the admin navigation", () => {
+    dashboardApi.getAdminOverview.mockResolvedValue(overview);
+    renderDashboard();
+    const nav = screen.getByRole("navigation", { name: "Nhóm quản trị" });
+    expect(within(nav).queryByRole("link", { name: "Trang chủ" })).not.toBeInTheDocument();
+    expect(within(nav).getByRole("link", { name: "Tổng quan" })).toHaveAttribute("href", "/admin/dashboard");
+  });
+
   it("routes the membership administration destination explicitly", () => {
     expect(getAdminDashboardView("/admin/dashboard/membership")).toBe("membership");
   });

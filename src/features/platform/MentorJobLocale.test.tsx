@@ -14,7 +14,7 @@ const mentor = (status: string) => ({ id: status, status, isActive: false, headl
 const jobs = ['draft', 'published', 'closed'].map(status => ({ id: status, status, title: `Authored job ${status}`, companyName: 'Authored company', summary: 'Authored summary', description: 'Authored description', location: 'Authored location', workMode: 'hybrid', employmentType: 'full_time', requiredSkills: [] }));
 function Switch() { const { locale, setLocale } = usePlatform(); return <button onClick={() => setLocale(locale === 'vi' ? 'en' : 'vi')}>Switch</button>; }
 const toggle = () => fireEvent.click(screen.getByRole('button', { name: 'Switch' }));
-beforeEach(() => { vi.clearAllMocks(); localStorage.clear(); document.documentElement.lang = 'vi'; mocks.getMine.mockResolvedValue(mentor('pending')); mocks.updateMine.mockResolvedValue(mentor('pending')); mocks.mentors.mockResolvedValue({ items: statuses.map(mentor) }); mocks.jobs.mockResolvedValue({ items: jobs }); mocks.publish.mockResolvedValue({ ...jobs[0], status: 'published' }); });
+beforeEach(() => { vi.clearAllMocks(); localStorage.clear(); document.documentElement.lang = 'vi'; mocks.getMine.mockResolvedValue(mentor('pending')); mocks.updateMine.mockResolvedValue(mentor('pending')); mocks.mentors.mockResolvedValue({ items: statuses.map(mentor) }); mocks.setApproval.mockResolvedValue(mentor('approved')); mocks.jobs.mockResolvedValue({ items: jobs }); mocks.publish.mockResolvedValue({ ...jobs[0], status: 'published' }); });
 afterEach(() => { vi.restoreAllMocks(); localStorage.clear(); document.documentElement.lang = 'vi'; });
 
 it.each(statuses)('updates mentor %s and all weekday names while preserving schedule values and authored inputs', async status => {

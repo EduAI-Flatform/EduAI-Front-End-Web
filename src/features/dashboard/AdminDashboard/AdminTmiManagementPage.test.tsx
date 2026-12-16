@@ -49,6 +49,8 @@ describe("AdminTmiManagementPage", () => {
 
     render(<AdminTmiManagementPage />);
     await screen.findByRole("heading", { name: "Quản lý GDS Point Rewards" });
+    expect(screen.queryByLabelText("Tiêu đề phần thưởng")).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Tạo phần thưởng" }));
     await user.type(screen.getByLabelText("Tiêu đề phần thưởng"), "E-book");
     await user.clear(screen.getByLabelText("Chi phí GDS Point"));
     await user.type(screen.getByLabelText("Chi phí GDS Point"), "50");

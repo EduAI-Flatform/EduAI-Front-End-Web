@@ -1,3 +1,4 @@
+import { AdminEditorToggle } from "./AdminPrimitives";
 import { usePlatform } from '../../platform/PlatformProvider';
 import { voucherStatusLabel } from '../../platform/system-enum-labels';
 import { SystemValue } from '@/features/platform/SystemText';
@@ -56,6 +57,7 @@ export function AdminVoucherManagementPage() {
   const [selected, setSelected] = useState<Voucher | null>(null);
   const [history, setHistory] = useState<VoucherRedemptionPage | null>(null);
   const [form, setForm] = useState<VoucherForm>(emptyForm);
+  const [editorOpen, setEditorOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -82,6 +84,7 @@ export function AdminVoucherManagementPage() {
   }, []);
 
   function startCreate() {
+    setEditorOpen(true);
     historyRequest.current++;
     setHistoryLoading(false);
     setHistoryError(null);
@@ -107,6 +110,7 @@ export function AdminVoucherManagementPage() {
   }
 
   async function selectVoucher(voucher: Voucher) {
+    setEditorOpen(true);
     setSelected(voucher);
     setForm(toForm(voucher));
     await loadHistory(voucher.id);
@@ -175,7 +179,7 @@ export function AdminVoucherManagementPage() {
           </div>
         </section>
 
-        <section className="admin-voucher-panel" aria-label={messageForUi("Biểu mẫu voucher")}>
+        {editorOpen ? <section className="admin-voucher-panel" aria-label={messageForUi("Biểu mẫu voucher")}><AdminEditorToggle open onClick={() => setEditorOpen(false)} disabled={isSaving} createLabel={t("Tạo mới", "Create")} />
           <div className="admin-voucher-panel__heading">
             <div><ShieldCheck aria-hidden="true" /><h2>{title}</h2></div>
             {selected ? <span>{selected.redeemedCount} <SystemText message={"lượt đã dùng"} /></span> : null}
@@ -203,7 +207,7 @@ export function AdminVoucherManagementPage() {
             <label><SystemText message={"Phạm vi người dùng đủ điều kiện"} /><input value={form.eligibleUserIds} onChange={(event) => setForm({ ...form, eligibleUserIds: event.target.value })} /></label>
             <button className="admin-voucher-page__primary" disabled={isSaving} type="submit"><Save aria-hidden="true" />{isSaving ? <SystemText message={"Đang lưu..."} /> : <SystemText message={"Lưu chính sách"} />}</button>
           </fieldset></form>
-        </section>
+        </section> : null}
       </div>
 
       {selected ? (
