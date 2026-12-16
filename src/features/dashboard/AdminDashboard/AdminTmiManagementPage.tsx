@@ -1,3 +1,4 @@
+import { AdminEditorToggle } from "./AdminPrimitives";
 import { usePlatform } from "../../platform/PlatformProvider";
 import { tmiLedgerKindLabel, tmiLedgerSourceLabel, tmiRewardKindLabel, tmiRewardStatusLabel } from "../../platform/system-enum-labels";
 import { SystemValue } from '@/features/platform/SystemText';
@@ -208,7 +209,7 @@ export function AdminTmiManagementPage() {
           </div>
         </section>
 
-        {editorOpen ? <section className="admin-tmi-panel" aria-label={messageForUi("Biểu mẫu phần thưởng GDS Point")}><button type="button" disabled={saving} onClick={() => setEditorOpen(false)}>{t("Đóng biểu mẫu", "Close form")}</button>
+        {editorOpen ? <section className="admin-tmi-panel" aria-label={messageForUi("Biểu mẫu phần thưởng GDS Point")}><AdminEditorToggle open onClick={() => setEditorOpen(false)} disabled={saving} createLabel={t("Tạo mới", "Create")} />
           <div className="admin-tmi-panel__heading"><div><ShieldCheck aria-hidden="true" /><h2>{selected ? `${messageForUi("Sửa ")}${selected.title}` : <SystemText message={"Tạo phần thưởng"} />}</h2></div></div>
           <form className="admin-tmi-form" onSubmit={saveReward}>
             <label><SystemText message={"Tiêu đề phần thưởng"} /><input required value={form.title} onChange={(event) => setForm({ ...form, title: event.target.value })} /></label>

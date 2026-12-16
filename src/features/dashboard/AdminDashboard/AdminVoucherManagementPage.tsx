@@ -1,3 +1,4 @@
+import { AdminEditorToggle } from "./AdminPrimitives";
 import { usePlatform } from '../../platform/PlatformProvider';
 import { voucherStatusLabel } from '../../platform/system-enum-labels';
 import { SystemValue } from '@/features/platform/SystemText';
@@ -178,7 +179,7 @@ export function AdminVoucherManagementPage() {
           </div>
         </section>
 
-        {editorOpen ? <section className="admin-voucher-panel" aria-label={messageForUi("Biểu mẫu voucher")}><button type="button" disabled={isSaving} onClick={() => setEditorOpen(false)}>{t("Đóng biểu mẫu", "Close form")}</button>
+        {editorOpen ? <section className="admin-voucher-panel" aria-label={messageForUi("Biểu mẫu voucher")}><AdminEditorToggle open onClick={() => setEditorOpen(false)} disabled={isSaving} createLabel={t("Tạo mới", "Create")} />
           <div className="admin-voucher-panel__heading">
             <div><ShieldCheck aria-hidden="true" /><h2>{title}</h2></div>
             {selected ? <span>{selected.redeemedCount} <SystemText message={"lượt đã dùng"} /></span> : null}
