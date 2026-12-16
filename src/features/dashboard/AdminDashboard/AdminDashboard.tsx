@@ -6,7 +6,6 @@ import { AdminRequestsPage } from '../../requests/PartnerApplicationPage';
 import { GdsBrand } from '../../../components/brand/GdsBrand';
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
-  House,
   LayoutDashboard,
   ScrollText,
   ShieldAlert,
@@ -51,7 +50,6 @@ import "./AdminControlCenter.css";
 export const adminSidebarItems = [
   { label: 'Yêu cầu và đối tác', path: '/admin/dashboard/requests', icon: UsersRound },
   { label: 'Cấu hình nền tảng', path: '/admin/dashboard/platform-settings', icon: ShieldCheck },
-  { label: "Trang chủ", path: "/", icon: House },
   { label: "Tổng quan", path: "/admin/dashboard", icon: LayoutDashboard },
   { label: "Tổng quan tài chính", path: "/admin/dashboard/finance", icon: Wallet },
   {
@@ -91,7 +89,7 @@ export const adminSidebarItems = [
 ];
 
 const groups = [
-  { id: "overview", label: "Tổng quan", en: "Overview", icon: LayoutDashboard, views: ["home", "public"] },
+  { id: "overview", label: "Tổng quan", en: "Overview", icon: LayoutDashboard, views: ["home"] },
   { id: "finance", label: "Tài chính", en: "Finance", icon: Wallet, views: ["finance", "commerce", "receipt-review", "gds-withdrawals", "revenue-sharing"] },
   { id: "users", label: "Người dùng", en: "Users", icon: UsersRound, views: ["users"] },
   { id: "learning", label: "Đào tạo và ưu đãi", en: "Learning and benefits", icon: BookOpen, views: ["moderation", "vouchers", "scholarships", "tmi", "membership"] },
@@ -271,7 +269,7 @@ export function AdminDashboard() {
                 <Icon aria-hidden="true" /><span>{t(group.label, group.en)}</span><ChevronDown className={open ? "is-expanded" : ""} aria-hidden="true" />
               </button>
               <div id={`admin-nav-${group.id}`} hidden={!open} className="admin-nav-group__links">
-                {group.views.flatMap(view => adminSidebarItems.filter(item => (item.path === "/" ? "public" : getAdminDashboardView(item.path)) === view)).map(item => {
+                {group.views.flatMap(view => adminSidebarItems.filter(item => getAdminDashboardView(item.path) === view)).map(item => {
                   const ItemIcon = item.icon;
                   const active = item.path !== "/" && getAdminDashboardView(item.path) === navView;
                   return <Link className={active ? "admin-dashboard__nav-link admin-dashboard__nav-link--active" : "admin-dashboard__nav-link"} key={item.path} to={item.path} aria-current={active ? "page" : undefined}><ItemIcon aria-hidden="true" /><span>{t(item.label)}</span></Link>;
