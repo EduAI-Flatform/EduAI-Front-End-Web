@@ -33,7 +33,6 @@ describe("dashboard navigation integrity", () => {
     expect(adminSidebarItems.map(({ path }) => path)).toEqual([
       "/admin/dashboard/requests",
       "/admin/dashboard/platform-settings",
-      "/",
       "/admin/dashboard",
       "/admin/dashboard/finance",
       "/admin/dashboard/audit-logs",
