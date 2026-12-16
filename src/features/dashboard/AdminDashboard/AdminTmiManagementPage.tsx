@@ -81,6 +81,7 @@ export function AdminTmiManagementPage() {
   const [ledger, setLedger] = useState<TmiAdminLedgerEntry[]>([]);
   const [selected, setSelected] = useState<TmiReward | null>(null);
   const [form, setForm] = useState<RewardForm>(emptyForm);
+  const [editorOpen, setEditorOpen] = useState(false);
   const [adjustment, setAdjustment] = useState({ userId: "", amount: "10", direction: "credit" as "credit" | "debit", adjustmentKey: "", reason: "" });
   const [pendingRefund, setPendingRefund] = useState<TmiAdminRedemption | null>(null);
   const [loading, setLoading] = useState(true);
@@ -112,12 +113,14 @@ export function AdminTmiManagementPage() {
   useEffect(() => { void load(); }, [load]);
 
   function startCreate() {
+    setEditorOpen(true);
     setSelected(null);
     setForm(emptyForm);
     setSuccess(null);
   }
 
   function selectReward(reward: TmiReward) {
+    setEditorOpen(true);
     setSelected(reward);
     setForm(toForm(reward));
     setSuccess(null);
@@ -205,7 +208,7 @@ export function AdminTmiManagementPage() {
           </div>
         </section>
 
-        <section className="admin-tmi-panel" aria-label={messageForUi("Biểu mẫu phần thưởng GDS Point")}>
+        {editorOpen ? <section className="admin-tmi-panel" aria-label={messageForUi("Biểu mẫu phần thưởng GDS Point")}><button type="button" disabled={saving} onClick={() => setEditorOpen(false)}>{t("Đóng biểu mẫu", "Close form")}</button>
           <div className="admin-tmi-panel__heading"><div><ShieldCheck aria-hidden="true" /><h2>{selected ? `${messageForUi("Sửa ")}${selected.title}` : <SystemText message={"Tạo phần thưởng"} />}</h2></div></div>
           <form className="admin-tmi-form" onSubmit={saveReward}>
             <label><SystemText message={"Tiêu đề phần thưởng"} /><input required value={form.title} onChange={(event) => setForm({ ...form, title: event.target.value })} /></label>
@@ -223,7 +226,7 @@ export function AdminTmiManagementPage() {
             <label><SystemText message={"Siêu dữ liệu kho quà (JSON)"} /><small><SystemText message={"Không nhập secret hoặc dữ liệu thanh toán."} /></small><textarea value={form.inventoryMetadata} onChange={(event) => setForm({ ...form, inventoryMetadata: event.target.value })} /></label>
             <button className="admin-tmi-page__primary" disabled={saving || mutating} type="submit"><Save aria-hidden="true" /> {saving ? <SystemText message={"Đang lưu..."} /> : <SystemText message={"Lưu phần thưởng"} />}</button>
           </form>
-        </section>
+        </section> : null}
       </div>
 
       <section className="admin-tmi-panel" aria-label={messageForUi("Điều chỉnh số dư GDS Point")}>
