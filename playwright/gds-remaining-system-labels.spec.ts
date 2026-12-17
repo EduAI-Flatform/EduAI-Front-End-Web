@@ -65,15 +65,16 @@ test('admin ledger and scholarship enums retain canonical IDs and campaign title
  await expect(page.getByRole('cell', { name: 'earn', exact: true })).toBeVisible();
  await responsive(page);
  await page.goto('/admin/dashboard/scholarships');
- await page.locator('.admin-scholarship-list__item').click();
  for (const language of ['vi', 'en', 'vi']) {
   await locale(page, language);
   await expect(page.locator('.admin-scholarship-list__item em')).toHaveText(language === 'vi' ? 'Nháp' : 'Draft');
   await expect(page.locator('.admin-scholarship-list__item small')).toContainText(language === 'vi' ? 'Tín dụng cố định' : 'Fixed credit');
+  await page.locator('.admin-scholarship-list__item').click();
   await expect(page.getByRole('cell', { name: language === 'vi' ? 'Chờ duyệt' : 'Pending', exact: true })).toBeVisible();
   await expect(page.getByRole('cell', { name: 'pending', exact: true })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Nháp', exact: true })).toBeVisible();
   await responsive(page);
+  await page.getByRole('dialog').getByRole('button', { name: language === 'vi' ? 'Đóng' : 'Close', exact: true }).click();
  }
  expect(writes).toEqual([]); expect(errors).toEqual([]);
 });
