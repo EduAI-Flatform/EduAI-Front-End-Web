@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { MemoryRouter } from "react-router-dom";
 import { AdminMentorApprovalPage } from "./AdminMentorApprovalPage";
@@ -25,13 +25,24 @@ describe("mentor role surfaces", () => {
     render(<InstructorMentorSettingsPage />);
     expect(await screen.findByDisplayValue("Asia/Ho_Chi_Minh")).toBeInTheDocument();
     expect(screen.getByText('Chờ duyệt')).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /mentor mode/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Bật hiển thị" })).not.toBeInTheDocument();
   });
 
   it("lets administrators approve a mentor profile", async () => {
+    const page = { items: [mentor], page: 1, pageSize: 20, total: 1, totalPages: 1 };
+    mocks.list.mockResolvedValueOnce(page).mockResolvedValueOnce({ ...page, items: [{ ...mentor, status: "approved" }] });
     render(<AdminMentorApprovalPage />);
     fireEvent.click(await screen.findByRole("button", { name: "Duyệt" }));
     await waitFor(() => expect(mocks.setApproval).toHaveBeenCalledWith("mentor-id", "approved"));
+    expect(await screen.findByText("Chờ cố vấn bật hiển thị")).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Từ chối" })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByText("Thao tác"));
+    fireEvent.click(screen.getByRole("button", { name: "Thu hồi phê duyệt" }));
+    const dialog = screen.getByRole("dialog", { name: "Thu hồi phê duyệt" });
+    expect(mocks.setApproval).toHaveBeenCalledTimes(1);
+    mocks.setApproval.mockResolvedValueOnce({ ...mentor, status: "rejected" });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Xác nhận thay đổi" }));
+    await waitFor(() => expect(mocks.setApproval).toHaveBeenLastCalledWith("mentor-id", "rejected"));
   });
 
   it("shows canonical booking time/history and lets the other party accept a proposal", async () => {

@@ -51,17 +51,23 @@ test('Admin edits dynamic tiers and exact quota strings in VI/EN across required
     await route.fulfill({ json: { success: true, data, message: 'ok' } });
   });
   await page.goto('/admin/dashboard/platform-settings?group=membership');
-  const member = page.getByRole('group', { name: 'Member Card', exact: true });
+  const editMember = page.getByRole('button', { name: 'Edit Member Card', exact: true });
+  const member = page.getByRole('dialog', { name: 'Member Card', exact: true });
+  await editMember.click();
   await member.getByRole('button', { name: 'Add service quota' }).click();
   await member.getByRole('combobox', { name: 'Service', exact: true }).selectOption('00000000-0000-4000-8000-000000000003');
   await member.getByRole('textbox', { name: 'Request quota' }).fill('9223372036854775807');
   await expect(member.getByText('Calendar month (UTC)', { exact: true })).toBeVisible();
+  await member.getByRole('button', { name: 'Apply to draft', exact: true }).click();
+  await expect(member).toHaveCount(0);
   await page.getByRole('button', { name: 'Add card tier' }).click();
-  const added = page.locator('.membership-policy-form__tier').last();
+  const added = page.getByRole('dialog');
   await added.getByRole('textbox', { name: 'Code', exact: true }).fill('diamond');
   await added.getByRole('textbox', { name: 'Vietnamese', exact: true }).fill('Hạng kiểm thử');
   await added.getByRole('textbox', { name: 'English', exact: true }).fill('Synthetic Diamond');
   await added.getByRole('spinbutton', { name: 'Qualification threshold' }).fill('300');
+  await added.getByRole('button', { name: 'Apply to draft', exact: true }).click();
+  await expect(added).toHaveCount(0);
   await page.locator('.card-service-catalog summary').click();
   const catalog = page.getByRole('form', { name: 'Register request service', exact: true });
   await catalog.getByRole('combobox', { name: 'Service operation' }).selectOption('AI_SUMMARY');
@@ -100,14 +106,17 @@ test('Admin edits dynamic tiers and exact quota strings in VI/EN across required
       await page.locator('.card-service-catalog').screenshot({ path: test.info().outputPath(`card-catalog-en-${width}.png`) });
     }
   }
+  await editMember.click();
   await member.getByRole('textbox', { name: 'Request quota' }).fill('9223372036854775808');
   expect(await member.getByRole('textbox', { name: 'Request quota' }).evaluate(input => (input as HTMLInputElement).checkValidity())).toBe(false);
-  await expect(page.getByRole('button', { name: 'Preview impact' })).toBeDisabled();
-  await page.getByRole('button', { name: 'Save new draft' }).click();
+  await member.getByRole('button', { name: 'Apply to draft', exact: true }).click();
+  await expect(member).toBeVisible();
   expect(revisions).toHaveLength(1);
   await member.getByRole('textbox', { name: 'Request quota' }).fill('9223372036854775807');
   await member.getByRole('textbox', { name: 'Request quota' }).press('Tab');
   await expect(member.getByRole('button', { name: 'Remove quota' })).toBeFocused();
+  await member.getByRole('button', { name: 'Apply to draft', exact: true }).click();
+  await expect(member).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Preview impact' })).toBeEnabled();
   await page.evaluate(() => localStorage.setItem('gds.locale.v1', 'vi'));
   await page.reload();

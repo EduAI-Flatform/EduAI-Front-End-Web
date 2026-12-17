@@ -150,6 +150,7 @@ test("admin can draft, preview, approve and schedule branding in VI and EN", asy
     page.getByText("Đã đặt ngày hiệu lực.", { exact: true }),
   ).toBeVisible();
   await page.getByRole('combobox', { name: /^Nhóm cấu hình/ }).selectOption('membership');
+  await page.locator('summary').filter({ hasText: 'Quy tắc xét hạng' }).click();
   await page.getByRole('combobox', { name: /^Cơ sở xét hạng/ }).selectOption('topup');
   await page.getByRole('button', { name: 'Lưu bản nháp mới', exact: true }).click();
   await page.getByRole('button', { name: 'Xem trước ảnh hưởng', exact: true }).click();

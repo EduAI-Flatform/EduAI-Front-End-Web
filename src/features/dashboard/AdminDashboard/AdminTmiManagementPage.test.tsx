@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { AdminTmiManagementPage } from "./AdminTmiManagementPage";
@@ -49,7 +49,11 @@ describe("AdminTmiManagementPage", () => {
 
     render(<AdminTmiManagementPage />);
     await screen.findByRole("heading", { name: "Quản lý GDS Point Rewards" });
+    expect(screen.queryByLabelText("Tiêu đề phần thưởng")).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Tạo phần thưởng" }));
     await user.type(screen.getByLabelText("Tiêu đề phần thưởng"), "E-book");
+    fireEvent.change(screen.getByLabelText("Bắt đầu"), { target: { value: "2026-08-01T00:00" } });
+    fireEvent.change(screen.getByLabelText("Kết thúc"), { target: { value: "2026-09-01T00:00" } });
     await user.clear(screen.getByLabelText("Chi phí GDS Point"));
     await user.type(screen.getByLabelText("Chi phí GDS Point"), "50");
     await user.click(screen.getByRole("button", { name: "Lưu phần thưởng" }));

@@ -19,7 +19,7 @@ vi.mock('../../services/job.service', async original => ({ ...await original<typ
 function page<T>(items: T[]) { return { items, page: 1, pageSize: 20, total: items.length, totalPages: 1 }; }
 function SwitchLocale() { const { locale, setLocale } = usePlatform(); return <button onClick={() => setLocale(locale === 'vi' ? 'en' : 'vi')}>Switch locale</button>; }
 function show(content: React.ReactNode) { return render(<PlatformProvider><MemoryRouter initialEntries={['/jobs/job-1']}><SwitchLocale />{content}</MemoryRouter></PlatformProvider>); }
-function switchLocale() { fireEvent.click(screen.getByRole('button', { name: 'Switch locale' })); }
+function switchLocale() { fireEvent.click(screen.getByRole('button', { name: 'Switch locale', hidden: true })); }
 beforeEach(() => {
  localStorage.clear(); document.documentElement.lang = 'vi'; vi.clearAllMocks();
  api.rewards.mockResolvedValue(page([]));
@@ -44,13 +44,13 @@ it.each(['student', 'admin'])('localizes %s ledger kinds and sources live withou
 });
 it('localizes campaign and application enums while preserving authored titles, descriptions and IDs', async () => {
  const { container } = show(<AdminScholarshipManagementPage />);
- const campaign = await screen.findByRole('button', { name: /Nháp/ }); fireEvent.click(campaign);
+ const campaign = await screen.findByRole('button', { name: /^Nháp/ }); fireEvent.click(campaign);
  await screen.findByRole('cell', { name: 'Chờ duyệt' });
  expect(campaign).toHaveTextContent('Tín dụng cố định'); expect(campaign.querySelector('em')).toHaveTextContent('Nháp');
  expect(screen.getByRole('cell', { name: 'Chưa rõ trạng thái' })).toBeVisible();
  switchLocale(); expect(campaign).toHaveTextContent('Fixed credit'); expect(campaign.querySelector('em')).toHaveTextContent('Draft');
  expect(screen.getByRole('cell', { name: 'Pending' })).toBeVisible(); expect(screen.getByRole('cell', { name: 'Unknown status' })).toBeVisible();
- expect(screen.getByRole('heading', { name: 'Nháp' })).toBeVisible(); expect(screen.getByDisplayValue('Authored description')).toBeVisible();
+ expect(screen.getByRole('heading', { name: 'Nháp' })).toBeVisible(); expect(screen.getByText('Authored description')).toBeVisible();
  expect(screen.getByRole('cell', { name: 'pending' })).toBeVisible(); expect(screen.getByRole('cell', { name: 'course_access' })).toBeVisible();
  expect(container.querySelector('.admin-scholarship-list')).toHaveTextContent('2/10');
  switchLocale(); expect(screen.getByRole('cell', { name: 'Chờ duyệt' })).toBeVisible(); expect(api.campaigns).toHaveBeenCalledTimes(1);

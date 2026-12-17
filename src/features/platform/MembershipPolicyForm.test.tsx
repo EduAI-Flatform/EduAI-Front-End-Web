@@ -19,22 +19,29 @@ describe('membership service quota editor', () => {
   it('adds a fourth tier and preserves the original tier configuration', () => {
     render(<Editor />);
     fireEvent.click(screen.getByRole('button', { name: 'Add card tier' }));
+    const dialog = screen.getByRole('dialog', { name: 'New tier' });
+    expect(JSON.parse(screen.getByTestId('content').textContent!).tiers).toHaveLength(3);
+    fireEvent.submit(dialog.querySelector('form')!);
     const content = JSON.parse(screen.getByTestId('content').textContent!);
     expect(content.tiers).toHaveLength(4);
     expect(content.tiers[0]).toEqual(DEFAULT_PLATFORM_SETTINGS.membership.tiers[0]);
   });
   it('keeps large quotas as strings and shows the definition reset period', () => {
     render(<Editor />);
-    const tier = screen.getByRole('group', { name: 'Member Card' });
+    fireEvent.click(screen.getByRole('button', { name: 'Edit Member Card' }));
+    const tier = screen.getByRole('dialog', { name: 'Member Card' });
     fireEvent.click(within(tier).getByRole('button', { name: 'Add service quota' }));
     fireEvent.change(within(tier).getByRole('combobox', { name: 'Service' }), { target: { value: definition.id } });
     fireEvent.change(within(tier).getByRole('textbox', { name: 'Request quota' }), { target: { value: '9223372036854775807' } });
-    expect(JSON.parse(screen.getByTestId('content').textContent!).tiers[0].serviceLimits).toEqual([{ definitionId: definition.id, quota: '9223372036854775807' }]);
     expect(within(tier).getByText('Calendar month (UTC)')).toBeInTheDocument();
+    fireEvent.click(within(tier).getByRole('button', { name: 'Apply to draft' }));
+    expect(JSON.parse(screen.getByTestId('content').textContent!).tiers[0].serviceLimits).toEqual([{ definitionId: definition.id, quota: '9223372036854775807' }]);
   });
   it('does not offer arbitrary service IDs when the server catalog is unavailable', () => {
     render(<Editor withCatalog={false} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Edit Member Card' }));
     for (const button of screen.getAllByRole('button', { name: 'Add service quota' })) expect(button).toBeDisabled();
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
     expect(screen.getByText('The service catalog is unavailable. Reload before adding a quota.')).toBeInTheDocument();
   });
 });
