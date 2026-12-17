@@ -1,6 +1,7 @@
 import { SystemValue } from '@/features/platform/SystemText';
 import { currentSystemLocale, translateSystemMessage } from "../../platform/translate-system-message";
 import { SystemText, useSystemMessages } from "../../platform/SystemText";
+import { useSearchParams } from "react-router-dom";
 import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import { AlertTriangle, Archive, PackageSearch, ReceiptText, RefreshCw, Save, Search, ShieldAlert } from "lucide-react";
 import {
@@ -26,7 +27,11 @@ const PAGE_SIZE = 25;
 export function AdminCommercePage() {
   const { t } = usePlatform();
   const messageForUi = useSystemMessages();
-  const [mode, setMode] = useState<"catalog" | "orders" | "reviews" | "refunds" | "legacy">("catalog");
+  const [searchParams, setSearchParams] = useSearchParams();
+  type Mode = "catalog" | "orders" | "reviews" | "refunds" | "legacy";
+  const requested = searchParams.get("tab");
+  const mode: Mode = requested === "orders" || requested === "reviews" || requested === "refunds" || requested === "legacy" ? requested : "catalog";
+  const setMode = (tab: Mode) => setSearchParams(old => { const next = new URLSearchParams(old); next.set("tab",tab); return next; }, {replace:true});
 
   return (
     <div className="admin-commerce-page">
@@ -44,6 +49,7 @@ export function AdminCommercePage() {
           <button aria-selected={mode === 'legacy'} onClick={() => setMode('legacy')} role="tab" type="button"><ReceiptText aria-hidden="true" />{t('Đối soát quyền lợi cũ', 'Historical rights')}</button>
         </div>
       </header>
+      <div className="admin-finance__workflow"><article><strong>01 · {t("Kiểm tra đơn hàng","Review order")}</strong>{t("Chọn đơn để xem thanh toán và quyền truy cập.","Select an order to review payment and access.")}</article><article><strong>02 · {t("Đối soát","Reconcile")}</strong>{t("Kiểm tra chứng cứ trước khi xử lý sai lệch.","Verify evidence before resolving discrepancies.")}</article><article><strong>03 · {t("Hoàn tiền","Refund")}</strong>{t("Chỉ ghi nhận sau khi hoàn tiền thực tế.","Record only after the external refund is completed.")}</article></div>
       {mode === "catalog" ? <CatalogOperations /> : mode === "orders" ? <OrderOperations /> : mode === "reviews" ? <PaymentReviewOperations /> : mode === 'legacy' ? <LegacyMembershipInventory /> : <RefundOperations />}
     </div>
   );
@@ -323,7 +329,7 @@ function OrderOperations() {
           <Pagination page={page} loading={loading} onPage={(next) => setQuery((current) => ({ ...current, page: next }))} />
         </section>
         <section className="admin-commerce-panel admin-commerce-detail" aria-label={messageForUi("Chi tiết đơn hàng")}>
-          {detailLoading ? <p aria-busy="true" role="status"><SystemText message={"Đang tải chi tiết…"} /></p> : detail ? <OrderDetail detail={detail} /> : <p className="admin-commerce-empty"><SystemText message={"Chọn một đơn để xem chi tiết và lịch sử."} /></p>}
+          {detailLoading ? <p aria-busy="true" role="status"><SystemText message={"Đang tải chi tiết…"} /></p> : detail ? <OrderDetail key={detail.id} detail={detail} /> : <p className="admin-commerce-empty"><SystemText message={"Chọn một đơn để xem chi tiết và lịch sử."} /></p>}
         </section>
       </div>
     </section>
@@ -381,13 +387,13 @@ function OrderDetail({ detail }: { detail: CommerceOrderDetail }) {
     {!detail.paymentAttempts.length && !detail.settlements.length ? <p className="admin-commerce-empty"><SystemText message={"Chưa có bản ghi thanh toán."} /></p> : <ol className="admin-commerce-timeline">{detail.paymentAttempts.map((item) => <li key={item.id}><Status value={item.status} /><span><SystemText message={"Lần thanh toán ·"} /> <SystemValue render={() => (formatMoney(item.amountMinor, item.currency))} /></span><time><SystemValue render={() => (formatDate(item.createdAt))} /></time></li>)}{detail.settlements.map((item) => <li key={item.id}><Status value={item.disposition} /><span>{commerceStateLabel(item.kind, t)} · <SystemValue render={() => (formatMoney(item.amountMinor, item.currency))} /></span><time><SystemValue render={() => (formatDate(item.recordedAt))} /></time></li>)}</ol>}
     <h3><SystemText message={"Lịch sử vòng đời"} /></h3>
     {!detail.lifecycle.length ? <p className="admin-commerce-empty"><SystemText message={"Chưa có sự kiện vòng đời."} /></p> : <ol className="admin-commerce-timeline">{detail.lifecycle.map((event) => <li key={event.id}><Status value={event.nextStatus} /><span>{commerceStateLabel(event.previousStatus ?? "CREATED", t)} → {commerceStateLabel(event.nextStatus, t)}<small>{event.reasonCode ?? event.actorKind}</small></span><time><SystemValue render={() => (formatDate(event.occurredAt))} /></time></li>)}</ol>}
-    {providerSettlement ? <form className="admin-commerce-form" onSubmit={requestRefund}>
+    {providerSettlement ? <details className="admin-operation-disclosure"><summary>{t("Mở biểu mẫu yêu cầu hoàn tiền","Open refund request form")}</summary><form className="admin-commerce-form" onSubmit={requestRefund}>
       <h3><SystemText message={"Yêu cầu hoàn tiền thủ công"} /></h3>
       {detail.lines.map((line) => <label key={line.id}><span>{line.displayTitle} <SystemText message={"phân bổ ("} />{line.currency})</span><input aria-label={`${line.displayTitle} ${t('phân bổ hoàn tiền', 'refund allocation')}`} inputMode="numeric" max={line.finalAmountMinor} min="0" pattern="[0-9]+" value={refundAmounts[line.id] ?? ""} onChange={(event) => setRefundAmounts((current) => ({ ...current, [line.id]: event.target.value }))} /></label>)}
       <label><span><SystemText message={"Mã lý do"} /></span><input aria-label={messageForUi("Mã lý do hoàn tiền")} pattern="[A-Z][A-Z0-9_]{2,79}" required value={refundReason} onChange={(event) => setRefundReason(event.target.value.toUpperCase())} /></label>
       <button disabled={refundWorking} type="submit">{refundWorking ? <SystemText message={"Đang tạo…"} /> : <SystemText message={"Tạo yêu cầu hoàn tiền"} />}</button>
       {refundMessage ? <p role="status">{refundMessage.type === 'validation' ? t('Nhập ít nhất một khoản phân bổ dương.', 'Enter at least one positive line allocation.') : refundMessage.type === 'created' ? t('Đã tạo yêu cầu hoàn tiền. Hoàn tất hoặc từ chối trong thẻ Hoàn tiền.', 'Refund request created. Complete or reject it in the Refunds tab.') : <SystemText message={refundMessage.text} />}</p> : null}
-    </form> : null}
+    </form></details> : null}
   </div>;
 }
 

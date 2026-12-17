@@ -27,15 +27,16 @@ export function AdminReceiptReviewPage(){
   const [loading,setLoading]=useState(true);const [detailLoading,setDetailLoading]=useState(false);const [busy,setBusy]=useState(false);
   const [error,setError]=useState('');const [feedback,setFeedback]=useState('');const [dialog,setDialog]=useState<Action|null>(null);const [revision,setRevision]=useState(0);
   const dialogTrigger=useRef<HTMLElement|null>(null);const titleRef=useRef<HTMLHeadingElement>(null);
+  const [queueError, setQueueError] = useState('');
   const queueVersion=useRef(0);const detailVersion=useRef(0);const operation=useRef<{fingerprint:string;key:string}>();
-  const load=useCallback(async()=>{const requestVersion=++queueVersion.current;setLoading(true);setError('');
+  const load=useCallback(async()=>{const requestVersion=++queueVersion.current;setLoading(true);setQueueError('');
     try{const next=await receiptService.queue(page,scope);if(requestVersion!==queueVersion.current)return;setQueue(next);
-      setSelected(current=>next.items.some(item=>item.id===current)?current:next.items[0]?.id);setRevision(value=>value+1);
-    }catch(e){if(requestVersion===queueVersion.current)setError(receiptError(e));}finally{if(requestVersion===queueVersion.current)setLoading(false);}
+      setSelected(current=>next.items.some(item=>item.id===current)?current:undefined);setRevision(value=>value+1);
+    }catch(e){if(requestVersion===queueVersion.current){setQueue(null);setSelected(undefined);setQueueError(receiptError(e));}}finally{if(requestVersion===queueVersion.current)setLoading(false);}
   },[page,scope]);
   useEffect(()=>{void load();return()=>{queueVersion.current++;};},[load]);
   useEffect(()=>{const requestVersion=++detailVersion.current;setDetail(null);setAccess(null);setBank(null);setAttested(false);setReason('');setEvidenceId('');
-    if(!selected)return;setDetailLoading(true);
+    if(!selected){setDetailLoading(false);return;}setDetailLoading(true);
     void receiptService.detail(selected).then(async claim=>{
       const [nextAccess,nextBank]=await Promise.all([receiptService.access(claim.id,true),receiptService.bank(claim.requestId)]);
       if(requestVersion!==detailVersion.current)return;
@@ -65,9 +66,10 @@ export function AdminReceiptReviewPage(){
   return <section className="receipt-admin" aria-labelledby="admin-receipt-title">
     <header><div><span className="receipt-eyebrow"><SystemText message={"Quản lý thanh toán QR"} /></span><h2 id="admin-receipt-title" ref={titleRef} tabIndex={-1}><SystemText message={"Kiểm tra chứng từ và quyền truy cập"} /></h2>
       <p><SystemText message={"Kiểm tra ảnh của người mua và đối chiếu tiền vào ngân hàng theo hai nguồn riêng."} /></p></div>
-      <button disabled={busy||loading} onClick={()=>void load()}><SystemText message={"Tải lại danh sách"} /></button></header><label><SystemText message={"Hiển thị chứng từ"} /><select value={scope} disabled={busy} onChange={event=>{setScope(event.target.value as "pending"|"all");setPage(1);}}><option value="pending"><SystemText message={"Đơn chờ kiểm tra / quyền chưa đối soát"} /></option><option value="all"><SystemText message={"Tất cả chứng từ và lịch sử"} /></option></select></label>
+      <button disabled={busy||loading} onClick={()=>void load()}><SystemText message={"Tải lại danh sách"} /></button></header><label><SystemText message={"Hiển thị chứng từ"} /><select value={scope} disabled={busy} onChange={event=>{setQueue(null);setSelected(undefined);setScope(event.target.value as "pending"|"all");setPage(1);}}><option value="pending"><SystemText message={"Đơn chờ kiểm tra / quyền chưa đối soát"} /></option><option value="all"><SystemText message={"Tất cả chứng từ và lịch sử"} /></option></select></label>
     <p className="receipt-access"><SystemText message={"Ảnh giao dịch không xác nhận đã nhận tiền. Xác nhận thanh toán vẫn yêu cầu chứng cứ ngân hàng và hai Admin độc lập."} /></p>
     {feedback?<p role="status"><SystemText message={feedback} /></p>:null}{error&&!dialog?<p role="alert" className="receipt-error"><SystemText message={error} /></p>:null}
+    {queueError && <p role="alert" className="receipt-error"><SystemText message="Không tải được danh sách chứng từ." /> <SystemText message={queueError} /></p>}
     {loading?<p role="status"><SystemText message={"Đang tải danh sách…"} /></p>:null}
     <div className="receipt-admin-layout"><aside aria-label={messageForUi("Danh sách đơn cần kiểm tra")}><div className="receipt-queue">
       {queue?.items.map(item=><button key={item.id} aria-pressed={selected===item.id} disabled={busy} onClick={()=>{setSelected(item.id);setFeedback('');setError('');}}>
@@ -76,8 +78,8 @@ export function AdminReceiptReviewPage(){
         <span>{item.order?.lines.map(line=>line.productType==='membership'?'Hội viên':'Khóa học').join(', ')}</span>
         <span><SystemText message={receiptStatusLabel[item.status]} /></span></button>)}
       {queue?.items.length===0?<p><SystemText message={"Chưa có chứng từ cần kiểm tra."} /></p>:null}</div>
-      <div className="receipt-admin-actions"><button disabled={page<=1||busy||loading} onClick={()=>setPage(value=>value-1)}><SystemText message={"Trang trước"} /></button>
-        <span><SystemText message={"Trang"} /> {page}/{Math.max(1,queue?.totalPages??1)}</span><button disabled={!queue||page>=queue.totalPages||busy||loading} onClick={()=>setPage(value=>value+1)}><SystemText message={"Trang sau"} /></button></div>
+      {queue && (queue.totalPages>1 || page>1) && <div className="receipt-admin-actions"><button disabled={page<=1||busy||loading} onClick={()=>setPage(value=>value-1)}><SystemText message={"Trang trước"} /></button>
+        <span><SystemText message={"Trang"} /> {page}/{Math.max(1,queue?.totalPages??1)}</span><button disabled={!queue||page>=queue.totalPages||busy||loading} onClick={()=>setPage(value=>value+1)}><SystemText message={"Trang sau"} /></button></div>}
     </aside><div className="receipt-review-detail">{detailLoading?<p role="status"><SystemText message={"Đang tải chi tiết…"} /></p>:null}
       {detail&&access&&bank?<><h3><SystemText message={"Chi tiết chứng từ"} /></h3><p><SystemText message={"Đơn"} /> {detail.order?.orderNumber??detail.orderId}</p>
         <p>{detail.order?.buyer.fullName} · {detail.order?.buyer.email}</p>

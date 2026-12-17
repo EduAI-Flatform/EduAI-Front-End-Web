@@ -7,6 +7,7 @@ export default defineConfig({
   testDir: '.',
   testMatch: [
     'gds-platform.spec.ts',
+    'gds-admin-ux-hardening.spec.ts',
     'gds-home-contrast.spec.ts',
     'gds-accessibility-labels.spec.ts',
     'gds-accessible-groups.spec.ts',

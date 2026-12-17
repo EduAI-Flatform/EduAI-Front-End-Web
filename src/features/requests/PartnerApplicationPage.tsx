@@ -67,7 +67,7 @@ function AdminPartnerApplications() {
   useEffect(() => {
     let active = true; setLoading(true); setError('');
     platformRequestsService.listPartners(page, filter).then(value => { if (active) setResult(value); })
-      .catch(() => { if (active) setError(t('Không tải được đăng ký đối tác.', 'Unable to load partner applications.')); }).finally(() => { if (active) setLoading(false); });
+      .catch(() => { if (active) { setResult(null); setError(t('Không tải được đăng ký đối tác.', 'Unable to load partner applications.')); } }).finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
   }, [page, filter, revision, locale]);
   async function update() {
@@ -77,9 +77,9 @@ function AdminPartnerApplications() {
     finally { setBusy(false); }
   }
   return <section className="gds-requests"><h1>{t('Đăng ký đối tác', 'Partner applications')}</h1>
-    <div className="gds-requests__toolbar"><label>{t('Trạng thái', 'Status')}<select value={filter} onChange={event => { setFilter(event.target.value as PartnerStatus | ''); setPage(1); }}><option value="">{t('Tất cả', 'All')}</option>{Object.entries(statuses).map(([key, value]) => <option key={key} value={key}>{t(...value)}</option>)}</select></label><button type="button" disabled={loading} onClick={() => setRevision(value => value + 1)}>{t('Tải lại', 'Reload')}</button></div>
+    <div className="gds-requests__toolbar"><label>{t('Trạng thái', 'Status')}<select value={filter} disabled={busy} onChange={event => { setFilter(event.target.value as PartnerStatus | ''); setPage(1); }}><option value="">{t('Tất cả', 'All')}</option>{Object.entries(statuses).map(([key, value]) => <option key={key} value={key}>{t(...value)}</option>)}</select></label><button type="button" disabled={loading || busy} onClick={() => setRevision(value => value + 1)}>{t('Tải lại', 'Reload')}</button></div>
     {error && <p role="alert" className="gds-requests__error"><SystemText message={error} /></p>}
-    {loading ? <p role="status">{t('Đang tải…', 'Loading…')}</p> : !result?.items.length ? <div className="gds-requests__empty">{t('Chưa có đăng ký.', 'No applications found.')}</div> : <>
+    {loading ? <p role="status">{t('Đang tải…', 'Loading…')}</p> : !result ? null : !result.items.length ? <div className="gds-requests__empty">{t('Chưa có đăng ký.', 'No applications found.')}</div> : <>
       <table className="gds-requests__table"><caption className="sr-only">{t('Danh sách đăng ký đối tác', 'Partner application list')}</caption><thead><tr><th>{t('Tổ chức', 'Organization')}</th><th>{t('Hình thức', 'Category')}</th><th>{t('Trạng thái', 'Status')}</th><th>{t('Ngày tạo', 'Created at')}</th><th>{t('Thao tác', 'Actions')}</th></tr></thead><tbody>{result.items.map(item => <tr key={item.id}>
         <td data-label={t('Tổ chức', 'Organization')}>{item.organization}</td><td data-label={t('Hình thức', 'Category')}>{t(...categories[item.category])}</td><td data-label={t('Trạng thái', 'Status')}>{t(...statuses[item.status])}</td><td data-label={t('Ngày tạo', 'Created at')}>{new Intl.DateTimeFormat(locale === 'vi' ? 'vi-VN' : 'en-US', { dateStyle: 'medium' }).format(new Date(item.createdAt))}</td><td><button type="button" aria-label={`${t('Chi tiết đăng ký', 'View application')}: ${item.organization}`} onClick={() => { setSelected(item); setStatus(item.status); }}>{t('Chi tiết', 'View')}</button></td>
       </tr>)}</tbody></table><RequestPagination page={page} totalPages={result.totalPages} onChange={setPage} /></>}

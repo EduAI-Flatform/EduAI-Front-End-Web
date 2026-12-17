@@ -46,6 +46,7 @@ for (const width of widths) for (const surface of surfaces) test(`${surface.kind
     else if (path === '/courses/locale-course/assignments') data = [assignment];
     else if (path === '/assignments/locale-assignment/submissions/me') data = null;
     else if (path === '/assignments/locale-assignment/submissions/me/history' || path === '/assignments/locale-assignment/submissions') data = [];
+    else if (path.startsWith('/admin/reports/finance')) data = { period: new URL(request.url()).searchParams.get('period') || 'month', currency: 'VND', timezone: 'Asia/Ho_Chi_Minh', from: start, until: end, totals: { collectionsMinor: '0', topupsMinor: '0', refundsMinor: '0', withdrawalsMinor: '0', incomeMinor: '0', expenseMinor: '0', netMinor: '0' }, series: [{ bucket: '2026-12', collectionsMinor: '0', topupsMinor: '0', refundsMinor: '0', withdrawalsMinor: '0', incomeMinor: '0', expenseMinor: '0', netMinor: '0' }] };
     else if (path === '/admin/reports/overview') data = overview;
     else { unexpected.push(path); return route.abort(); }
     return route.fulfill({ json: { success: true, data, message: 'Synthetic read-only locale fixture' } });

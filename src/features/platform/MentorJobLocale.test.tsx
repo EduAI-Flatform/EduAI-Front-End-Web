@@ -49,18 +49,20 @@ it('updates mentor approval labels while preserving names and the canonical appr
 });
 
 it('updates job states and deletion confirmation without changing titles or publishing values', async () => {
-  const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
   const { container } = render(<PlatformProvider><Switch /><AdminJobManagementPage /></PlatformProvider>);
   await screen.findByText('Authored job draft');
-  fireEvent.click(screen.getByRole('button', { name: /Authored job draft/ }));
   for (const locale of ['vi', 'en', 'vi']) {
     if (locale === 'en' || document.documentElement.lang === 'en') toggle();
     expect(Array.from(container.querySelectorAll('.admin-jobs__list em')).map(element => element.textContent)).toEqual(locale === 'vi' ? ['Bản nháp', 'Đã xuất bản', 'Đã đóng'] : ['Draft', 'Published', 'Closed']);
-    expect(screen.getByDisplayValue('Authored job draft')).toBeInTheDocument(); expect(screen.getByDisplayValue('Authored company')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /^Authored job draft/ }));
+    expect(screen.getByRole('dialog', { name: 'Authored job draft' })).toBeVisible();
+    expect(within(screen.getByRole('dialog')).getByText('Authored company')).toBeVisible();
     fireEvent.click(screen.getByRole('button', { name: locale === 'vi' ? 'Xóa' : 'Delete' }));
-    expect(confirm).toHaveBeenLastCalledWith(locale === 'vi' ? 'Xóa cơ hội việc làm này?' : 'Delete this job opportunity?');
+    expect(screen.getByText(locale === 'vi' ? 'Xóa cơ hội việc làm này?' : 'Delete this job opportunity?')).toBeVisible();
+    fireEvent.click(screen.getByRole('button', { name: locale === 'vi' ? 'Đóng' : 'Close' }));
   }
   expect(mocks.remove).not.toHaveBeenCalled();
-  toggle(); fireEvent.click(screen.getByRole('button', { name: 'Publish' }));
+  toggle(); fireEvent.click(screen.getByRole('button', { name: /^Authored job draft/ }));
+  fireEvent.click(screen.getByRole('button', { name: 'Publish' }));
   await waitFor(() => expect(mocks.publish).toHaveBeenCalledWith('draft'));
 });

@@ -62,6 +62,7 @@ for(const width of widths){
   });
   test(`Admin receipt responsive ${width}`,async({page})=>{
     await install(page,'platform_admin','membership');const runtime=guardRuntime(page);await page.setViewportSize({width,height:1000});await page.goto('/admin/dashboard/receipt-review');
+    await page.getByRole('button', { name: /EDU-THU-NGHIEM/ }).click();
     await expect(page.getByRole('heading',{name:'Chi tiết chứng từ'})).toBeVisible();await expect(page.locator('.receipt-admin img')).toBeVisible();
     await expect(page.getByRole('button',{name:'Xác nhận đã thanh toán'})).toBeDisabled();await layout(page);
     await page.screenshot({path:`test-results/payw-01b/admin-${width}.png`,fullPage:true});runtime.assertClean();
@@ -69,6 +70,7 @@ for(const width of widths){
 }
 test('Admin confirms exact revocation and keeps financial approval at one of two',async({page})=>{
   const fixture=await install(page,'platform_admin','membership',true);const runtime=guardRuntime(page);await page.goto('/admin/dashboard/receipt-review');
+    await page.getByRole('button', { name: /EDU-THU-NGHIEM/ }).click();
   await page.getByLabel('Lý do thao tác').fill('Đã kiểm tra độc lập chứng cứ ngân hàng');
   await page.getByRole('checkbox').check();await page.getByRole('button',{name:'Xác nhận đã thanh toán'}).click();
   await page.getByRole('dialog').getByRole('button',{name:'Xác nhận thay đổi'}).click();
@@ -82,6 +84,7 @@ test('Admin confirms exact revocation and keeps financial approval at one of two
 test('mobile Admin dialog preserves keyboard focus and minimum touch targets',async({page})=>{
   const fixture=await install(page,'platform_admin','membership');const runtime=guardRuntime(page);
   await page.setViewportSize({width:320,height:800});await page.goto('/admin/dashboard/receipt-review');
+    await page.getByRole('button', { name: /EDU-THU-NGHIEM/ }).click();
   await page.getByLabel('Lý do thao tác').fill('Kiểm tra bàn phím trước khi thu hồi');
   const trigger=page.getByRole('button',{name:'Thu hồi quyền truy cập'});await trigger.click();
   const dialog=page.getByRole('dialog');await expect(dialog).toBeVisible();

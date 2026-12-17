@@ -4,9 +4,8 @@ import { usePlatform } from '../../platform/PlatformProvider';
 import { AdminPlatformSettingsPage } from '../../platform/AdminPlatformSettingsPage';
 import { AdminRequestsPage } from '../../requests/PartnerApplicationPage';
 import { GdsBrand } from '../../../components/brand/GdsBrand';
-import type { ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
-  House,
   LayoutDashboard,
   ScrollText,
   ShieldAlert,
@@ -17,6 +16,11 @@ import {
   BriefcaseBusiness,
   ShoppingBag,
   Crown,
+  UserRound,
+  ReceiptText,
+  Settings,
+  LifeBuoy,
+  ChevronDown, Wallet, BookOpen, Menu,
 } from "lucide-react";
 import { Link, Navigate, useLocation } from "react-router-dom";
 import { useAuthSession } from "../../auth/auth-store";
@@ -34,13 +38,20 @@ import { AdminMentorApprovalPage } from "../../mentors/AdminMentorApprovalPage";
 import { AdminCommercePage } from "./AdminCommercePage";
 import { AdminRevenueSharingPage } from "../../revenue-sharing/AdminRevenueSharingPage";
 import { AdminGdsWithdrawalsPage } from "../../wallet/AdminGdsWithdrawalsPage";
+import { StudentProfilePage } from "../StudentDashboard/StudentProfilePage";
+import { BillingPage } from "../../account/BillingPage";
+import { OrderDetailPage } from "../../commerce/OrderDetailPage";
+import { AccountSettingsPage } from "../../account/AccountSettingsPage";
+import { SupportPage } from "../../requests/SupportPage";
+import { AdminFinancePanel } from "./AdminFinancePanel";
 import "./AdminDashboard.css";
+import "./AdminControlCenter.css";
 
 export const adminSidebarItems = [
   { label: 'Yêu cầu và đối tác', path: '/admin/dashboard/requests', icon: UsersRound },
   { label: 'Cấu hình nền tảng', path: '/admin/dashboard/platform-settings', icon: ShieldCheck },
-  { label: "Trang chủ", path: "/", icon: House },
   { label: "Tổng quan", path: "/admin/dashboard", icon: LayoutDashboard },
+  { label: "Tổng quan tài chính", path: "/admin/dashboard/finance", icon: Wallet },
   {
     label: "Nhật ký",
     path: "/admin/dashboard/audit-logs",
@@ -66,6 +77,7 @@ export const adminSidebarItems = [
     path: "/admin/dashboard/scholarships",
     icon: Ticket,
   },
+  { label: "Thẻ thành viên", path: "/admin/dashboard/membership", icon: Crown },
   { label: "Phí và doanh thu", path: "/admin/dashboard/revenue-sharing", icon: Coins },
   { label: "GDS Point Rewards", path: "/admin/dashboard/tmi", icon: Coins },
   { label: "Rút tiền GDS", path: "/admin/dashboard/gds-withdrawals", icon: Coins },
@@ -76,7 +88,28 @@ export const adminSidebarItems = [
   { label: "Cố vấn", path: "/admin/dashboard/mentors", icon: UsersRound },
 ];
 
+const groups = [
+  { id: "overview", label: "Tổng quan", en: "Overview", icon: LayoutDashboard, views: ["home"] },
+  { id: "finance", label: "Tài chính", en: "Finance", icon: Wallet, views: ["finance", "commerce", "receipt-review", "gds-withdrawals", "revenue-sharing"] },
+  { id: "users", label: "Người dùng", en: "Users", icon: UsersRound, views: ["users"] },
+  { id: "learning", label: "Đào tạo và ưu đãi", en: "Learning and benefits", icon: BookOpen, views: ["moderation", "vouchers", "scholarships", "tmi", "membership"] },
+  { id: "partners", label: "Đối tác và nghề nghiệp", en: "Partners and careers", icon: BriefcaseBusiness, views: ["requests", "jobs", "job-applications", "mentors"] },
+  { id: "system", label: "Hệ thống", en: "System", icon: Settings, views: ["platform-settings", "audit-logs"] },
+];
+const adminAccountItems = [
+  { label: "Hồ sơ", english: "Profile", path: "/profile", icon: UserRound },
+  { label: "Thanh toán", english: "Billing", path: "/billing", icon: ReceiptText },
+  { label: "Cài đặt", english: "Settings", path: "/settings", icon: Settings },
+  { label: "Hỗ trợ", english: "Support", path: "/support", icon: LifeBuoy },
+];
+
 export type AdminDashboardView =
+  | "finance"
+  | "profile"
+  | "billing"
+  | "billing-order"
+  | "settings"
+  | "support"
   | "requests"
   | "platform-settings"
   | "gds-withdrawals"
@@ -97,6 +130,13 @@ export type AdminDashboardView =
   | "unavailable";
 
 export function getAdminDashboardView(pathname: string): AdminDashboardView {
+  const path = pathname.replace(/\/$/, "");
+  if (path === "/admin/dashboard/finance") return "finance";
+  if (path === "/profile") return "profile";
+  if (path === "/billing") return "billing";
+  if (/^\/billing\/orders\/[^/]+$/.test(path)) return "billing-order";
+  if (path === "/settings") return "settings";
+  if (path === "/support") return "support";
   if (/^\/admin\/dashboard\/requests\/?$/.test(pathname)) return 'requests';
   if (/^\/admin\/dashboard\/platform-settings\/?$/.test(pathname)) return 'platform-settings';
   if (/^\/admin\/dashboard\/gds-withdrawals\/?$/.test(pathname)) return "gds-withdrawals";
@@ -133,17 +173,47 @@ export function AdminDashboard() {
   const session = useAuthSession();
   const location = useLocation();
 
+  const pageView = getAdminDashboardView(location.pathname);
+  const navView = pageView === "platform-settings" && new URLSearchParams(location.search).get("group") === "membership" ? "membership" : pageView;
+  const activeGroup = groups.find(group => group.views.includes(navView))?.id;
+  const [expanded, setExpanded] = useState<string[]>(() => activeGroup && activeGroup !== "overview" ? ["overview", activeGroup] : ["overview"]);
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const mobileMenuRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") { setMobileOpen(false); mobileMenuRef.current?.focus(); }
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [mobileOpen]);
+  useEffect(() => {
+    if (activeGroup) setExpanded(old => old.includes(activeGroup) ? old : [...old, activeGroup]);
+    setMobileOpen(false);
+  }, [activeGroup, location.pathname, location.search]);
+
   if (!session?.user.roles.includes("platform_admin")) {
     return <Navigate replace to="/dashboard" />;
   }
 
-  const pageView = getAdminDashboardView(location.pathname);
   let pageContent: ReactNode;
 
-  if (pageView === 'requests') {
+  if (pageView === "finance") {
+    pageContent = <div className="admin-dashboard-home"><header><h1>{t("Tổng quan tài chính", "Financial overview")}</h1></header><AdminFinancePanel /></div>;
+  } else if (pageView === "profile") {
+    pageContent = <StudentProfilePage />;
+  } else if (pageView === "billing") {
+    pageContent = <BillingPage />;
+  } else if (pageView === "billing-order") {
+    pageContent = <OrderDetailPage />;
+  } else if (pageView === "settings") {
+    pageContent = <AccountSettingsPage />;
+  } else if (pageView === "support") {
+    pageContent = <SupportPage />;
+  } else if (pageView === 'requests') {
     pageContent = <AdminRequestsPage />;
   } else if (pageView === 'platform-settings') {
-    pageContent = <AdminPlatformSettingsPage />;
+    pageContent = <AdminPlatformSettingsPage key={new URLSearchParams(location.search).get("group") ?? "branding"} />;
   } else if (pageView === 'gds-withdrawals') {
     pageContent = <AdminGdsWithdrawalsPage />;
   } else if (pageView === 'receipt-review') {
@@ -189,41 +259,37 @@ export function AdminDashboard() {
           </span>
         </Link>
 
-        <nav className="admin-dashboard__nav">
-          {adminSidebarItems.map((item) => {
-            const Icon = item.icon;
-            const isActive = item.path === location.pathname ||
-              (item.path === "/admin/dashboard" && pageView === "home") ||
-              (item.path === "/admin/dashboard/users" &&
-                pageView === "users") ||
-              (item.path === "/admin/dashboard/audit-logs" &&
-                pageView === "audit-logs") ||
-              (item.path === "/admin/dashboard/moderation" &&
-                pageView === "moderation") ||
-              (item.path === "/admin/dashboard/vouchers" &&
-                pageView === "vouchers") ||
-              (item.path === "/admin/dashboard/scholarships" &&
-                pageView === "scholarships") ||
-              (item.path === "/admin/dashboard/tmi" && pageView === "tmi") ||
-              (item.path === "/admin/dashboard/commerce" && pageView === "commerce") ||
-              (item.path === "/admin/dashboard/membership" && pageView === "membership") ||
-              (item.path === "/admin/dashboard/jobs" && pageView === "jobs");
-            const navActive = (item.path === '/admin/dashboard/receipt-review' && pageView === 'receipt-review') || isActive || (item.path === "/admin/dashboard/job-applications" && pageView === "job-applications") || (item.path === "/admin/dashboard/mentors" && pageView === "mentors");
+        <button ref={mobileMenuRef} className="admin-mobile-menu" type="button" aria-controls="admin-main-navigation admin-personal-navigation" aria-expanded={mobileOpen} onClick={() => setMobileOpen(v => !v)}><Menu aria-hidden="true" />{t("Menu quản trị", "Admin menu")}</button>
+        <nav id="admin-main-navigation" className={`admin-dashboard__nav admin-grouped-nav ${mobileOpen ? "admin-grouped-nav--open" : ""}`} aria-label={t("Nhóm quản trị", "Administration groups")}>
+          {groups.map(group => {
+            const Icon = group.icon;
+            const open = expanded.includes(group.id);
+            return <div className="admin-nav-group" key={group.id}>
+              <button className="admin-nav-group__toggle" type="button" aria-expanded={open} aria-controls={`admin-nav-${group.id}`} onClick={() => setExpanded(old => old.includes(group.id) ? old.filter(id => id !== group.id) : [...old, group.id])}>
+                <Icon aria-hidden="true" /><span>{t(group.label, group.en)}</span><ChevronDown className={open ? "is-expanded" : ""} aria-hidden="true" />
+              </button>
+              <div id={`admin-nav-${group.id}`} hidden={!open} className="admin-nav-group__links">
+                {group.views.flatMap(view => adminSidebarItems.filter(item => getAdminDashboardView(item.path) === view)).map(item => {
+                  const ItemIcon = item.icon;
+                  const active = item.path !== "/" && getAdminDashboardView(item.path) === navView;
+                  return <Link className={active ? "admin-dashboard__nav-link admin-dashboard__nav-link--active" : "admin-dashboard__nav-link"} key={item.path} to={item.path} aria-current={active ? "page" : undefined}><ItemIcon aria-hidden="true" /><span>{t(item.label)}</span></Link>;
+                })}
+              </div>
+            </div>;
+          })}
+        </nav>
 
-            return (
-              <Link
-                className={
-                  navActive
-                    ? "admin-dashboard__nav-link admin-dashboard__nav-link--active"
-                    : "admin-dashboard__nav-link"
-                }
-                key={item.path}
-                to={item.path}
-              >
-                <Icon aria-hidden="true" />
-                <span>{t(item.label)}</span>
-              </Link>
-            );
+        <nav id="admin-personal-navigation" className={`admin-dashboard__nav admin-dashboard__account-nav ${mobileOpen ? "admin-account-nav--open" : ""}`} aria-label={t("Tài khoản cá nhân", "Personal account")}>
+          <span className="admin-dashboard__account-label">{t("Tài khoản cá nhân", "Personal account")}</span>
+          {adminAccountItems.map(item => {
+            const Icon = item.icon;
+            const active = getAdminDashboardView(item.path) === pageView ||
+              (item.path === "/billing" && pageView === "billing-order");
+            return <Link key={item.path} to={item.path}
+              aria-current={active ? "page" : undefined}
+              className={active ? "admin-dashboard__nav-link admin-dashboard__nav-link--active" : "admin-dashboard__nav-link"}>
+              <Icon aria-hidden="true" /><span>{t(item.label, item.english)}</span>
+            </Link>;
           })}
         </nav>
 
@@ -236,7 +302,7 @@ export function AdminDashboard() {
         </div>
       </aside>
 
-      <main className="admin-dashboard__content"><DashboardAccountBar />{pageContent}</main>
+      <main className="admin-dashboard__content"><DashboardAccountBar /><div className="admin-content-body">{pageContent}</div></main>
     </section>
   );
 }

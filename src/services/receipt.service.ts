@@ -43,6 +43,10 @@ export const receiptService={
 };
 export const receiptStatusLabel:Record<ReceiptClaim['status'],string>={PROCESSING:'Đang kiểm tra ảnh',MATCHED_CLAIM:'Ảnh khớp thông tin đơn',REVIEW_REQUIRED:'Cần Admin kiểm tra',OCR_FAILED:'Chưa đọc được ảnh'};
 export function receiptError(error:unknown):string {
+  if (error instanceof ApiClientError && error.status === 503 &&
+      (error.code === "BANK_RECEIPT_DISABLED" || /^BANK_RECEIPT_DISABLED(?: \(Mã lỗi: |$)/.test(error.message))) {
+    return "Chức năng kiểm tra chứng từ đang tắt trên môi trường này.";
+  }
   const messages:Record<string,string>={RECEIPT_ALREADY_USED:'Ảnh này đã được sử dụng. Vui lòng kiểm tra đúng đơn hàng.',
     RECEIPT_UPLOAD_LIMIT:'Đơn hàng đã đạt giới hạn 3 ảnh. Vui lòng liên hệ hỗ trợ.',RECEIPT_IMAGE_TYPE_INVALID:'Chỉ nhận ảnh PNG hoặc JPEG.',
     RECEIPT_IMAGE_TOO_LARGE:'Ảnh vượt quá dung lượng cho phép.',ORDER_NOT_PAYABLE:'Đơn không còn nhận ảnh mới. Bạn vẫn có thể xem kết quả đã gửi.',

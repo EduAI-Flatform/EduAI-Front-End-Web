@@ -245,3 +245,6 @@
   .admin-moderation-detail__facts div { gap: 0.5rem; grid-template-columns: 1fr; }
   .admin-moderation-detail__facts dd { text-align: left; }
 }
+
+.admin-moderation-detail { min-width:0; overflow-wrap:anywhere; }
+.admin-moderation-dialog__content { max-height:calc(100dvh - 2rem); overflow-y:auto; }

@@ -1,3 +1,7 @@
+import { Eye, Pencil, Plus, Trash2 } from "lucide-react";
+import { useRef, useState } from "react";
+import { AdminEditorPanel } from "../dashboard/AdminDashboard/AdminEditorPanel";
+import { AdminUserConfirmationDialog } from "../dashboard/AdminDashboard/AdminUserConfirmationDialog";
 import type { CardServiceLimitSettings, MembershipPolicyContent, MembershipTier } from '../../services/membership-cards.service';
 import type { CardServiceCapabilities } from '../../services/platform-settings.service';
 import { PlatformSettingsForm } from './PlatformSettingsForm';
@@ -10,6 +14,10 @@ export function MembershipPolicyForm({ value, onChange, capabilities, disabled =
   capabilities?: CardServiceCapabilities; disabled?: boolean;
 }) {
   const { t, locale } = usePlatform();
+  const [editor, setEditor] = useState<{ index: number; mode: "view" | "edit" | "create"; tier: MembershipTier } | null>(null);
+  const [removing, setRemoving] = useState<number | null>(null);
+  const addTier = useRef<HTMLButtonElement>(null);
+  const removeTier = useRef<HTMLButtonElement | null>(null);
   const settings = value.serviceLimits ?? defaults;
   const definitions = capabilities?.definitions ?? [];
   const updateSettings = (next: Partial<CardServiceLimitSettings>) => onChange({ ...value, serviceLimits: { ...settings, ...next } });
@@ -23,12 +31,15 @@ export function MembershipPolicyForm({ value, onChange, capabilities, disabled =
     : period === 'membership_term' ? t('Chu kỳ cố định bên dưới', 'Fixed term configured below') : t('Chọn dịch vụ để xem chu kỳ', 'Select a service to see its period');
   return <fieldset className="membership-policy-form" disabled={disabled}>
     <legend>{t('Thẻ và hạn mức dịch vụ', 'Cards and service quotas')}</legend>
+    <details className="membership-policy-form__settings">
+      <summary>{t('Quy tắc xét hạng', 'Rank qualification')}</summary>
     <PlatformSettingsForm field="membership" label={t('Quy tắc xét hạng', 'Rank qualification')} value={base}
       onChange={next => onChange({ ...value, ...(next as typeof base) })} />
     <p>{t('Chu kỳ xét hạng và chu kỳ hạn mức dịch vụ độc lập. Ngưỡng hạng phải tăng dần, bắt đầu từ 0.',
       'Rank qualification and service quota periods are independent. Tier thresholds must increase, starting at 0.')}</p>
-    <section className="membership-policy-form__settings" aria-label={t('Thiết lập hạn mức', 'Quota settings')}>
-      <h3>{t('Hạn mức dịch vụ', 'Service quotas')}</h3>
+    </details>
+    <details className="membership-policy-form__settings" aria-label={t('Thiết lập hạn mức', 'Quota settings')}>
+      <summary>{t('Hạn mức dịch vụ', 'Service quotas')}</summary>
       <label className="platform-form__check"><input type="checkbox" checked={settings.enabled}
         onChange={event => updateSettings({ enabled: event.target.checked })} />{t('Bật hạn mức dịch vụ', 'Enable service quotas')}</label>
       <p role="status">{capabilities?.schemaReady
@@ -46,21 +57,68 @@ export function MembershipPolicyForm({ value, onChange, capabilities, disabled =
       </label>
       <p>{t('Mỗi lượt yêu cầu được chấp nhận tính một lượt, kể cả khi nhà cung cấp trả lỗi. Không cộng dồn quota các hạng; lượt đã dùng không được đặt lại khi đổi chính sách.',
         'Each admitted request counts as one attempt, including provider errors. Tier quotas are not added together; policy changes do not reset spent quota.')}</p>
+    </details>
+    <section>
+      <h3>{t('Các hạng thẻ', 'Card tiers')}</h3>
+      {value.tiers.map((tier, index) => {
+        const name = tier.name[locale] || tier.code || t('Hạng mới', 'New tier');
+        return <div className="admin-action-row membership-tier-row" key={index}>
+          <div><strong>{name}</strong><small>{tier.threshold.toLocaleString(locale === 'vi' ? 'vi-VN' : 'en-US')} {value.currency} · {tier.benefits.length} {t('quyền lợi', 'benefits')}</small></div>
+          <button className="admin-row-action" type="button" onClick={() => setEditor({ index, tier, mode: "view" })} aria-label={t('Xem', 'View') + ' ' + name} title={t('Xem', 'View')}><Eye size={16} aria-hidden /></button>
+          <button className="admin-row-action" type="button" onClick={() => setEditor({ index, tier, mode: "edit" })} aria-label={t('Sửa', 'Edit') + ' ' + name} title={t('Sửa', 'Edit')}><Pencil size={16} aria-hidden /></button>
+          <button className="admin-row-action" type="button" disabled={value.tiers.length <= 1} onClick={event => { removeTier.current = event.currentTarget; setRemoving(index); }} aria-label={t('Xóa khỏi bản nháp', 'Remove from draft') + ' ' + name} title={t('Xóa khỏi bản nháp', 'Remove from draft')}><Trash2 size={16} aria-hidden /></button>
+        </div>;
+      })}
+      <button ref={addTier} type="button" disabled={value.tiers.length >= 100} onClick={() => setEditor({
+        index: value.tiers.length, mode: "create", tier: { code: '', name: { vi: '', en: '' }, threshold: 0, benefits: [] },
+      })}><Plus size={16} aria-hidden /> {t('Thêm hạng thẻ', 'Add card tier')}</button>
     </section>
-    {value.tiers.map((tier, index) => {
+    {removing !== null && <AdminUserConfirmationDialog open title={t('Xóa hạng khỏi bản nháp', 'Remove tier from draft')}
+      description={t('Thay đổi sẽ được áp dụng sau khi phiên bản mới có hiệu lực.', 'The change takes effect when the new version becomes active.')}
+      onCloseAutoFocus={event => {
+        event.preventDefault();
+        if (removeTier.current?.isConnected) removeTier.current.focus();
+        else addTier.current?.focus();
+      }}
+      error={null} isSubmitting={disabled} onCancel={() => setRemoving(null)} onConfirm={() => {
+        if (value.tiers.length > 1) onChange({ ...value, tiers: value.tiers.filter((_, index) => index !== removing) });
+        setRemoving(null);
+      }} />}
+    {editor && (() => {
+      const { index, tier, mode } = editor;
       const rules = tier.serviceLimits ?? [];
-      return <fieldset className="membership-policy-form__tier" key={index}>
+      const changeTier = (patch: Partial<MembershipTier>) => setEditor({ ...editor, tier: { ...tier, ...patch } });
+      return <AdminEditorPanel title={tier.name[locale] || tier.code || t('Hạng mới', 'New tier')} busy={disabled} onClose={() => setEditor(null)}>
+        {mode === "view" ? <div>
+          <p>{t('Mã hạng', 'Tier code')}: {tier.code}</p>
+          <p>{t('Ngưỡng xét hạng', 'Tier threshold')}: {tier.threshold} {value.currency}</p>
+          <h3>{t('Quyền lợi', 'Benefits')}</h3>
+          <ul>{tier.benefits.map((benefit, position) => <li key={position}>{benefit[locale]}</li>)}</ul>
+          <h3>{t('Hạn mức dịch vụ', 'Service quotas')}</h3>
+          <ul>{rules.map((rule, position) => {
+            const definition = definitions.find(item => sameDefinition(item.id, rule.definitionId));
+            return <li key={position}>{definition?.displayName ?? rule.definitionId} · {rule.quota} · {periodName(definition?.resetPeriod)}</li>;
+          })}</ul>
+        </div> : <form onSubmit={event => {
+          event.preventDefault();
+          event.stopPropagation();
+          if (disabled) return;
+          if (mode === "create") onChange({ ...value, tiers: [...value.tiers, tier] });
+          else updateTier(index, tier);
+          setEditor(null);
+        }}>
+      <fieldset className="membership-policy-form__tier">
         <legend>{tier.name[locale] || tier.code || t('Hạng mới', 'New tier')}</legend>
         <PlatformSettingsForm field="tier" label={t('Thông tin hạng', 'Tier details')}
           value={{ code: tier.code, name: tier.name, threshold: tier.threshold, benefits: tier.benefits }}
-          onChange={next => updateTier(index, next as Partial<MembershipTier>)} />
+          onChange={next => changeTier(next as Partial<MembershipTier>)} />
         <p>{t('Mã hạng dùng chữ thường, chữ số và dấu gạch nối; bắt đầu bằng chữ cái.', 'Tier codes use lowercase letters, digits and hyphens, starting with a letter.')}</p>
         <div className="membership-policy-form__rules">
           <h4>{t('Hạn mức cho hạng', 'Tier service quotas')}</h4>
           {!rules.length && <p>{t('Chưa cấp quota dịch vụ từ thẻ cho hạng này.', 'This tier has no card service quota.')}</p>}
           {rules.map((rule, ruleIndex) => {
             const selected = definitions.find(item => sameDefinition(item.id, rule.definitionId));
-            const changeRule = (next: Partial<typeof rule>) => updateTier(index, { serviceLimits: rules.map((item, position) => position === ruleIndex ? { ...item, ...next } : item) });
+            const changeRule = (next: Partial<typeof rule>) => changeTier({ serviceLimits: rules.map((item, position) => position === ruleIndex ? { ...item, ...next } : item) });
             return <fieldset className="membership-policy-form__rule" key={ruleIndex}>
               <legend>{t('Dịch vụ', 'Service')} {ruleIndex + 1}</legend>
               <label className="platform-form__field">{t('Dịch vụ', 'Service')}
@@ -82,22 +140,24 @@ export function MembershipPolicyForm({ value, onChange, capabilities, disabled =
                   }} />
               </label>
               <p className="membership-policy-form__period">{periodName(selected?.resetPeriod)}</p>
-              <button type="button" onClick={() => updateTier(index, { serviceLimits: rules.filter((_, position) => position !== ruleIndex) })}>{t('Xóa hạn mức', 'Remove quota')}</button>
+              <button type="button" onClick={() => changeTier({ serviceLimits: rules.filter((_, position) => position !== ruleIndex) })}>{t('Xóa hạn mức', 'Remove quota')}</button>
             </fieldset>;
           })}
           <button type="button" disabled={!definitions.some(item => item.executable && !rules.some(rule => sameDefinition(rule.definitionId, item.id))) || rules.length >= 100}
-            onClick={() => updateTier(index, { serviceLimits: [...rules, { definitionId: '', quota: '' }] })}>{t('Thêm hạn mức dịch vụ', 'Add service quota')}</button>
+            onClick={() => changeTier({ serviceLimits: [...rules, { definitionId: '', quota: '' }] })}>{t('Thêm hạn mức dịch vụ', 'Add service quota')}</button>
         </div>
-        <div className="platform-form__row">
-          <button type="button" disabled={index === 0} onClick={() => {
-            const tiers = [...value.tiers]; [tiers[index - 1], tiers[index]] = [tiers[index], tiers[index - 1]]; onChange({ ...value, tiers });
-          }}>{t('Đưa hạng lên', 'Move tier up')}</button>
-          <button type="button" disabled={value.tiers.length <= 1} onClick={() => onChange({ ...value, tiers: value.tiers.filter((_, position) => position !== index) })}>{t('Xóa hạng', 'Remove tier')}</button>
-        </div>
-      </fieldset>;
-    })}
-    <button type="button" disabled={value.tiers.length >= 100} onClick={() => onChange({ ...value,
-      tiers: [...value.tiers, { code: '', name: { vi: '', en: '' }, threshold: 0, benefits: [] }] })}>{t('Thêm hạng thẻ', 'Add card tier')}</button>
+      </fieldset>
+      {mode === "edit" && <button type="button" disabled={index === 0} onClick={() => {
+        const tiers = [...value.tiers];
+        tiers[index] = tiers[index - 1];
+        tiers[index - 1] = tier;
+        onChange({ ...value, tiers });
+        setEditor(null);
+      }}>{t('Đưa hạng lên và áp dụng', 'Move tier up and apply')}</button>}
+      <button type="submit">{t('Áp dụng vào bản nháp', 'Apply to draft')}</button>
+      </form>}
+      </AdminEditorPanel>;
+    })()}
     {(hasFixedTerm || settings.termAnchorAt || settings.termMonths > 0) && <fieldset className="membership-policy-form__settings">
       <legend>{t('Chu kỳ quota cố định', 'Fixed quota term')}</legend>
       <label className="platform-form__field">{t('Mốc chu kỳ (ISO 8601 có múi giờ)', 'Term anchor (ISO 8601 with timezone)')}

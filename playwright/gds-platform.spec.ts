@@ -30,7 +30,16 @@ test("admin can draft, preview, approve and schedule branding in VI and EN", asy
     const request = route.request(),
       path = new URL(request.url()).pathname.replace("/api/v1", "");
     let data: unknown;
+    if (path.startsWith("/media/public/") && request.method() === "GET") {
+      await route.fulfill({
+        status: 200,
+        contentType: "image/svg+xml",
+        body: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1"><rect width="1" height="1" fill="#4700f4"/></svg>',
+      });
+      return;
+    }
     if (path === "/platform/settings") data = { settings };
+    else if (path === "/admin/platform/brand-assets" && request.method() === "POST") data = { url: "/api/v1/media/public/brand-assets/00000000-0000-4000-8000-000000000001.png" };
     else if (path === "/admin/platform/settings")
       data = {
         settings,
@@ -96,8 +105,10 @@ test("admin can draft, preview, approve and schedule branding in VI and EN", asy
     } else data = { items: [], unreadCount: 0 };
     await route.fulfill({ json: { success: true, data, message: "ok" } });
   });
+  await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/admin/dashboard/membership");
   await expect(page).toHaveURL(/\/admin\/dashboard\/platform-settings\?group=membership$/);
+  await expect(page.locator(".admin-grouped-nav").getByRole("link", { name: "Thẻ thành viên", exact: true })).toHaveAttribute("aria-current", "page");
   await page.goto("/admin/dashboard/platform-settings");
   await expect(
     page.getByRole("heading", { name: "Cấu hình nền tảng", exact: true }),
@@ -110,7 +121,10 @@ test("admin can draft, preview, approve and schedule branding in VI and EN", asy
       ),
     ).toBe(true);
   }
-  await page.getByLabel("Tên", { exact: true }).fill("GDS Education");
+  await page.locator('input[aria-label="Logo GDS tệp ảnh"]').setInputFiles({ name: "gds-logo.png", mimeType: "image/png", buffer: Buffer.from("synthetic png fixture") });
+  await expect(page.getByRole("img", { name: "Logo GDS" })).toHaveAttribute("src", "/api/v1/media/public/brand-assets/00000000-0000-4000-8000-000000000001.png");
+  expect(revisions).toHaveLength(0);
+  await page.getByLabel("Tên thương hiệu", { exact: true }).fill("GDS Education");
   await page
     .getByRole("button", { name: "Lưu bản nháp mới", exact: true })
     .click();
@@ -136,6 +150,7 @@ test("admin can draft, preview, approve and schedule branding in VI and EN", asy
     page.getByText("Đã đặt ngày hiệu lực.", { exact: true }),
   ).toBeVisible();
   await page.getByRole('combobox', { name: /^Nhóm cấu hình/ }).selectOption('membership');
+  await page.locator('summary').filter({ hasText: 'Quy tắc xét hạng' }).click();
   await page.getByRole('combobox', { name: /^Cơ sở xét hạng/ }).selectOption('topup');
   await page.getByRole('button', { name: 'Lưu bản nháp mới', exact: true }).click();
   await page.getByRole('button', { name: 'Xem trước ảnh hưởng', exact: true }).click();

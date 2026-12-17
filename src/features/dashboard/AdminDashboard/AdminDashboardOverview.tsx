@@ -13,6 +13,7 @@ import {
   ShieldCheck,
   Users,
 } from "lucide-react";
+import { AdminFinancePanel } from "./AdminFinancePanel";
 import type { AdminOverviewData } from "../../../services/dashboard.service";
 
 interface OperationalSignal {
@@ -79,6 +80,8 @@ export function AdminDashboardOverview({
           );
         })}
       </section>
+
+      <AdminFinancePanel />
 
       <div className="admin-dashboard-home__grid">
         <section className="admin-dashboard-panel admin-dashboard-operations">

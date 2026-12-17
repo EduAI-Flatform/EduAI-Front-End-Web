@@ -21,3 +21,17 @@
 .admin-scholarship-history { overflow-x: auto; } .admin-scholarship-history table { border-collapse: collapse; margin-top: 1rem; min-width: 30rem; width: 100%; } .admin-scholarship-history th, .admin-scholarship-history td { border-bottom: 1px solid #e9edf3; padding: .65rem; text-align: left; }
 @media (max-width: 48rem) { .admin-scholarship-page__header { align-items: flex-start; flex-direction: column; } .admin-scholarship-page__grid { grid-template-columns: 1fr; } .admin-scholarship-form__split { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 22rem) { .admin-scholarship-page { gap: .8rem; } .admin-scholarship-panel { padding: .75rem; } .admin-scholarship-form__split { grid-template-columns: 1fr; } .admin-scholarship-page__primary { justify-content: center; width: 100%; } }
+
+.admin-scholarship-form__fields { display: grid; gap: .85rem; border: 0; padding: 0; margin: 0; min-width: 0; }
+.admin-scholarship-list__item { min-height: 44px; overflow-wrap: anywhere; }
+.admin-scholarship-list__item:disabled { cursor: wait; opacity: .65; }
+.admin-scholarship-panel { min-width: 0; }
+.admin-scholarship-panel__heading { flex-wrap: wrap; }
+.admin-scholarship-history td { overflow-wrap: anywhere; }
+.admin-scholarship-page { margin: 0 auto; max-width: 96rem; padding: clamp(1rem,2.5vw,2rem); }
+.admin-scholarship-page__header h1 { font-size: clamp(1.8rem,4vw,2.6rem); letter-spacing: -.04em; line-height: 1.1; }
+.admin-scholarship-page__primary { min-height: 44px; background: hsl(var(--primary)); color: hsl(var(--primary-foreground)); }
+.admin-scholarship-list__item span { min-width: 0; }
+.admin-scholarship-list__item:focus-visible, .admin-scholarship-page__primary:focus-visible, .admin-scholarship-form :is(input,textarea,select):focus-visible { outline: 3px solid hsl(var(--ring)); outline-offset: 2px; }
+@media (max-width:64rem) { .admin-scholarship-page__grid { grid-template-columns: minmax(0,1fr); } }
+@media (max-width:40rem) { .admin-scholarship-form__split { grid-template-columns: minmax(0,1fr); } }

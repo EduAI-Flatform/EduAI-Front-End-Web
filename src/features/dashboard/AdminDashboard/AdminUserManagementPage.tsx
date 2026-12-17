@@ -35,22 +35,28 @@ export function AdminUserManagementPage() {
   const [isMutating, setIsMutating] = useState(false);
   const [mutationError, setMutationError] = useState<string | null>(null);
   const detailRequestId = useRef(0);
+  const listRequestId = useRef(0);
+  const mutationLock = useRef(false);
 
   const loadUsers = useCallback(async (request: AdminUserQuery) => {
+    const requestId = ++listRequestId.current;
     setIsLoading(true);
     setListError(null);
     try {
-      setPage(await adminUsersService.list(request));
+      const result = await adminUsersService.list(request);
+      if (requestId === listRequestId.current) setPage(result);
     } catch (error) {
+      if (requestId !== listRequestId.current) return;
       setPage(null);
       setListError(getAdminUserErrorMessage(error));
     } finally {
-      setIsLoading(false);
+      if (requestId === listRequestId.current) setIsLoading(false);
     }
   }, []);
 
   useEffect(() => {
     void loadUsers(query);
+    return () => { listRequestId.current++; };
   }, [loadUsers, query]);
 
   async function selectUser(userId: string) {
@@ -89,7 +95,8 @@ export function AdminUserManagementPage() {
   }
 
   async function confirmMutation() {
-    if (!pendingMutation || !selectedUser) return;
+    if (!pendingMutation || !selectedUser || mutationLock.current) return;
+    mutationLock.current = true;
     setIsMutating(true);
     setMutationError(null);
 
@@ -119,6 +126,7 @@ export function AdminUserManagementPage() {
     } catch (error) {
       setMutationError(getAdminUserErrorMessage(error));
     } finally {
+      mutationLock.current = false;
       setIsMutating(false);
     }
   }
@@ -139,7 +147,7 @@ export function AdminUserManagementPage() {
         </div>
       </header>
 
-      <AdminUserFilters disabled={isLoading} onApply={applyFilters} />
+      <AdminUserFilters disabled={isLoading || isMutating} onApply={applyFilters} />
 
       <div className="admin-user-page__workspace">
         <section className="admin-user-results" aria-live="polite">
@@ -187,7 +195,7 @@ export function AdminUserManagementPage() {
 
       {page && page.total > 0 ? (
         <AdminUserPagination
-          disabled={isLoading}
+          disabled={isLoading || isMutating}
           onPage={(nextPage) => {
             clearSelection();
             setQuery((current) => ({ ...current, page: nextPage }));

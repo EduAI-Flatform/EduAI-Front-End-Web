@@ -1,3 +1,4 @@
+import { MemoryRouter } from "react-router-dom";
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { PlatformProvider, usePlatform } from '../../platform/PlatformProvider';
@@ -33,7 +34,7 @@ it.each([
   ['PUBLISHED', 'PRIVATE', 'ARCHIVED', 'Đã xuất bản · Riêng tư · Đã lưu trữ', 'Published · Private · Archived'],
 ])('relocalizes catalog metadata %s/%s/%s without translating the course title', async (status, visibility, moderationStatus, viLabel, enLabel) => {
   api.listCatalog.mockResolvedValue({ items: [{ id: 'course', title: 'Authored course', instructor: { fullName: 'Authored instructor' }, status, visibility, moderationStatus, priceAmountMinor: '1234', priceCurrency: 'VND', updatedAt: '2030-01-01', product: null }], total: 1, page: 1, totalPages: 1 });
-  const { container } = render(<PlatformProvider><Switch /><AdminCommercePage /></PlatformProvider>);
+  const { container } = render(<PlatformProvider><Switch /><MemoryRouter><AdminCommercePage /></MemoryRouter></PlatformProvider>);
   fireEvent.click(await screen.findByRole('button', { name: 'Chỉnh sửa Authored course' }));
   for (const locale of ['vi', 'en', 'vi']) {
     if (locale === 'en' || document.documentElement.lang === 'en') toggle();
@@ -43,7 +44,7 @@ it.each([
 });
 
 it('updates order/payment/settlement/lifecycle labels without changing authored values', async () => {
-  render(<PlatformProvider><Switch /><AdminCommercePage /></PlatformProvider>);
+  render(<PlatformProvider><Switch /><MemoryRouter><AdminCommercePage /></MemoryRouter></PlatformProvider>);
   fireEvent.click(screen.getByRole('tab', { name: 'Đơn hàng' }));
   fireEvent.click(await screen.findByRole('button', { name: 'Xem đơn Authored Order' }));
   await screen.findByRole('heading', { name: 'Authored Order' });
@@ -90,7 +91,7 @@ it('localizes payment cancellation confirmation and preserves the declined-actio
 
 it('updates review kinds, order states and missing-check fallback while keeping technical reason codes', async () => {
   api.listPaymentReviews.mockResolvedValue({ items: [{ id: 'review', kind: 'PROVIDER_OUTAGE', reasonCode: 'AUTHORED_REASON', status: 'OPEN', checkCount: 1, lastCheckedAt: null, order: { orderNumber: 'Authored Order', status: 'PENDING_PAYMENT', fulfillmentStatus: 'NOT_STARTED', payableAmountMinor: '1234', currency: 'VND' } }], total: 1, page: 1, totalPages: 1 });
-  render(<PlatformProvider><Switch /><AdminCommercePage /></PlatformProvider>);
+  render(<PlatformProvider><Switch /><MemoryRouter><AdminCommercePage /></MemoryRouter></PlatformProvider>);
   fireEvent.click(screen.getByRole('tab', { name: 'Đối soát' }));
   fireEvent.click(await screen.findByRole('button', { name: 'Kiểm tra đơn Authored Order' }));
   for (const locale of ['vi', 'en', 'vi']) {
@@ -107,10 +108,11 @@ it('updates review kinds, order states and missing-check fallback while keeping 
 
 it('localizes manual refund confirmation without creating a request when declined', async () => {
   const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
-  render(<PlatformProvider><Switch /><AdminCommercePage /></PlatformProvider>);
+  render(<PlatformProvider><Switch /><MemoryRouter><AdminCommercePage /></MemoryRouter></PlatformProvider>);
   fireEvent.click(screen.getByRole('tab', { name: 'Đơn hàng' }));
   fireEvent.click(await screen.findByRole('button', { name: 'Xem đơn Authored Order' }));
   await screen.findByRole('heading', { name: 'Authored Order' });
+  fireEvent.click(screen.getByText('Mở biểu mẫu yêu cầu hoàn tiền', { exact: true }));
   for (const locale of ['vi', 'en', 'vi']) {
     if (locale === 'en' || document.documentElement.lang === 'en') toggle();
     const input = screen.getByLabelText(`Authored title ${locale === 'vi' ? 'phân bổ hoàn tiền' : 'refund allocation'}`);
@@ -122,10 +124,11 @@ it('localizes manual refund confirmation without creating a request when decline
 
 it('relocalizes manual refund validation and success notices without changing the request payload', async () => {
   vi.spyOn(window, 'confirm').mockReturnValue(true); api.createRefund.mockResolvedValue({ id: 'refund' });
-  render(<PlatformProvider><Switch /><AdminCommercePage /></PlatformProvider>);
+  render(<PlatformProvider><Switch /><MemoryRouter><AdminCommercePage /></MemoryRouter></PlatformProvider>);
   fireEvent.click(screen.getByRole('tab', { name: 'Đơn hàng' }));
   fireEvent.click(await screen.findByRole('button', { name: 'Xem đơn Authored Order' }));
   await screen.findByRole('heading', { name: 'Authored Order' });
+  fireEvent.click(screen.getByText('Mở biểu mẫu yêu cầu hoàn tiền', { exact: true }));
   const input = screen.getByLabelText('Authored title phân bổ hoàn tiền');
   fireEvent.submit(input.closest('form')!);
   expect(screen.getByRole('status')).toHaveTextContent('Nhập ít nhất một khoản phân bổ dương.');

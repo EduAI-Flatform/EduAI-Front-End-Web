@@ -2,7 +2,7 @@ import { SystemValue } from '@/features/platform/SystemText';
 import { currentSystemLocale } from "../../platform/translate-system-message";
 import { useSystemMessages } from "../../platform/SystemText";
 import { SystemText } from "../../platform/SystemText";
-import { FormEvent, useCallback, useEffect, useState } from "react";
+import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import { AlertTriangle, Search, ShieldCheck } from "lucide-react";
 import {
   ADMIN_AUDIT_ACTIONS,
@@ -27,22 +27,27 @@ export function AdminAuditLogPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
+  const requestSequence = useRef(0);
   const loadAuditLogs = useCallback(async (request: AdminAuditLogQuery) => {
+    const requestId = ++requestSequence.current;
     setIsLoading(true);
     setError(null);
 
     try {
-      setPage(await adminAuditService.list(request));
+      const result = await adminAuditService.list(request);
+      if (requestId === requestSequence.current) setPage(result);
     } catch (loadError) {
+      if (requestId !== requestSequence.current) return;
       setPage(null);
       setError(getAdminAuditErrorMessage(loadError));
     } finally {
-      setIsLoading(false);
+      if (requestId === requestSequence.current) setIsLoading(false);
     }
   }, []);
 
   useEffect(() => {
     void loadAuditLogs(query);
+    return () => { requestSequence.current++; };
   }, [loadAuditLogs, query]);
 
   function applyFilters(event: FormEvent<HTMLFormElement>) {
