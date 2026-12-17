@@ -1,3 +1,6 @@
+import { adminValidityLabel, toAdminDateTimeInput } from "./admin-form-dates";
+import { Eye, Pencil } from "lucide-react";
+import { AdminEditorPanel, AdminRecordDetails } from "./AdminEditorPanel";
 import { usePlatform } from "../../platform/PlatformProvider";
 import { tmiLedgerKindLabel, tmiLedgerSourceLabel, tmiRewardKindLabel, tmiRewardStatusLabel } from "../../platform/system-enum-labels";
 import { SystemValue } from '@/features/platform/SystemText';
@@ -33,8 +36,8 @@ const emptyForm: RewardForm = {
   description: "",
   kind: "gift",
   cost: "50",
-  startsAt: "2026-08-01T00:00",
-  endsAt: "2026-09-01T00:00",
+  startsAt: "",
+  endsAt: "",
   quota: "",
   status: "draft",
   inventoryMetadata: "",
@@ -46,8 +49,8 @@ function toForm(reward: TmiReward): RewardForm {
     description: reward.description ?? "",
     kind: reward.kind as RewardForm["kind"],
     cost: String(reward.cost),
-    startsAt: reward.startsAt.slice(0, 16),
-    endsAt: reward.endsAt.slice(0, 16),
+    startsAt: toAdminDateTimeInput(reward.startsAt),
+    endsAt: toAdminDateTimeInput(reward.endsAt),
     quota: reward.quota === null ? "" : String(reward.quota),
     status: reward.status as TmiRewardStatus,
     inventoryMetadata: reward.inventoryMetadata ? JSON.stringify(reward.inventoryMetadata) : "",
@@ -80,7 +83,10 @@ export function AdminTmiManagementPage() {
   const [redemptions, setRedemptions] = useState<TmiAdminRedemption[]>([]);
   const [ledger, setLedger] = useState<TmiAdminLedgerEntry[]>([]);
   const [selected, setSelected] = useState<TmiReward | null>(null);
+  const policyLocked = (selected?.redeemedCount ?? 0) > 0;
+  const [mode, setMode] = useState<"view" | "edit" | "create" | null>(null);
   const [form, setForm] = useState<RewardForm>(emptyForm);
+  const [adjustmentOpen, setAdjustmentOpen] = useState(false);
   const [adjustment, setAdjustment] = useState({ userId: "", amount: "10", direction: "credit" as "credit" | "debit", adjustmentKey: "", reason: "" });
   const [pendingRefund, setPendingRefund] = useState<TmiAdminRedemption | null>(null);
   const [loading, setLoading] = useState(true);
@@ -112,6 +118,7 @@ export function AdminTmiManagementPage() {
   useEffect(() => { void load(); }, [load]);
 
   function startCreate() {
+    setMode("create");
     setSelected(null);
     setForm(emptyForm);
     setSuccess(null);
@@ -125,13 +132,19 @@ export function AdminTmiManagementPage() {
 
   async function saveReward(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (mode === "view") return;
+    if (!policyLocked && !(Date.parse(form.endsAt) > Date.parse(form.startsAt))) {
+      setError(t("Ngày kết thúc phải sau ngày bắt đầu.", "The end date must be after the start date."));
+      return;
+    }
     if (operationLock.current) return;
     operationLock.current = true;
     setSaving(true);
     setError(null);
     try {
       const input = toInput(form);
-      const saved = selected ? await adminTmiService.updateReward(selected.id, input) : await adminTmiService.createReward(input);
+      const update = policyLocked ? { title: input.title, description: input.description, status: input.status } : input;
+      const saved = selected ? await adminTmiService.updateReward(selected.id, update) : await adminTmiService.createReward(input);
       setSelected(saved);
       setForm(toForm(saved));
       setSuccess("Đã lưu phần thưởng GDS Point.");
@@ -195,39 +208,56 @@ export function AdminTmiManagementPage() {
       {error ? <p className="admin-tmi-page__alert" role="alert"><SystemText message={error} /></p> : null}
       {success ? <p className="admin-tmi-page__success" role="status"><SystemText message={success} /></p> : null}
 
-      <div className="admin-tmi-page__grid">
+      <div className="admin-tmi-page__grid admin-list-only">
         <section className="admin-tmi-panel" aria-label={messageForUi("Danh sách phần thưởng GDS Point")}>
           <div className="admin-tmi-panel__heading"><div><Coins aria-hidden="true" /><h2><SystemText message={"Danh mục"} /></h2></div><span>{rewards.length} <SystemText message={"phần thưởng"} /></span></div>
           {loading ? <p role="status"><SystemText message={"Đang tải catalog..."} /></p> : null}
           {!loading && !rewards.length ? <p className="admin-tmi-page__empty"><SystemText message={"Chưa có phần thưởng."} /></p> : null}
           <div className="admin-tmi-list">
-            {rewards.map((reward) => <button className={selected?.id === reward.id ? "admin-tmi-list__item admin-tmi-list__item--active" : "admin-tmi-list__item"} key={reward.id} type="button" onClick={() => selectReward(reward)} aria-pressed={selected?.id === reward.id} disabled={saving || mutating}><span><strong>{reward.title}</strong><small><SystemValue render={() => (reward.cost.toLocaleString(currentSystemLocale()))} /> GDS Point · {tmiRewardKindLabel(reward.kind, t)}</small></span><em className={`admin-tmi-status admin-tmi-status--${reward.status}`}>{tmiRewardStatusLabel(reward.status, t)}</em></button>)}
+            {rewards.map((reward) => <div className="admin-action-row" key={reward.id}><button className={selected?.id === reward.id ? "admin-tmi-list__item admin-tmi-list__item--active" : "admin-tmi-list__item"} type="button" onClick={() => { setMode("view"); void selectReward(reward); }} aria-pressed={selected?.id === reward.id} disabled={saving || mutating}><span><strong>{reward.title}</strong><small><SystemValue render={() => (reward.cost.toLocaleString(currentSystemLocale()))} /> GDS Point · {tmiRewardKindLabel(reward.kind, t)}</small></span><span className="admin-record-status"><em className={`admin-tmi-status admin-tmi-status--${reward.status}`}>{tmiRewardStatusLabel(reward.status, t)}</em>{reward.status === "active" && <span className="admin-record-validity">{adminValidityLabel(reward.startsAt, reward.endsAt, t)}</span>}</span></button><button className="admin-row-action admin-row-action--view" type="button" aria-label={t("Xem chi tiết", "View details") + " " + reward.title} title={t("Xem chi tiết", "View details")} onClick={() => { setMode("view"); void selectReward(reward); }}><Eye size={16} aria-hidden /></button><button className="admin-row-action" type="button" disabled={saving} aria-label={t("Chỉnh sửa", "Edit") + " " + reward.title} title={t("Chỉnh sửa", "Edit")} onClick={() => { setMode("edit"); void selectReward(reward); }}><Pencil size={16} aria-hidden /></button></div>)}
           </div>
         </section>
 
-        <section className="admin-tmi-panel" aria-label={messageForUi("Biểu mẫu phần thưởng GDS Point")}>
-          <div className="admin-tmi-panel__heading"><div><ShieldCheck aria-hidden="true" /><h2>{selected ? `${messageForUi("Sửa ")}${selected.title}` : <SystemText message={"Tạo phần thưởng"} />}</h2></div></div>
-          <form className="admin-tmi-form" onSubmit={saveReward}>
+        {mode && <AdminEditorPanel title={selected?.title ?? t("Tạo phần thưởng", "Create reward")} busy={saving} onClose={() => { setMode(null); setError(null); }}>
+          {error && <p role="alert"><SystemText message={error} /></p>}
+          {success && <p role="status"><SystemText message={success} /></p>}
+          {policyLocked && mode === "edit" && <p>{t("Một số điều khoản đã được sử dụng và được khóa để giữ lịch sử.", "Some terms have been used and are locked to preserve history.")}</p>}
+          {mode === "view" && selected ? <AdminRecordDetails fields={[
+              [t("Mô tả", "Description"), selected.description],
+              [t("Loại", "Type"), tmiRewardKindLabel(selected.kind, t)],
+              [t("Trạng thái", "Status"), tmiRewardStatusLabel(selected.status, t)],
+              [t("Chi phí GDS Point", "GDS Point cost"), selected.cost],
+              [t("Đã đổi / Hạn mức", "Redeemed / Quota"), selected.redeemedCount + "/" + (selected.quota ?? "∞")],
+              [t("Bắt đầu", "Starts"), form.startsAt.replace("T", " ")],
+              [t("Kết thúc", "Ends"), form.endsAt.replace("T", " ")],
+              [t("Siêu dữ liệu kho quà", "Inventory metadata"), form.inventoryMetadata],
+            ]} /> : <form className="admin-tmi-form" onSubmit={saveReward}><fieldset disabled={saving}>
             <label><SystemText message={"Tiêu đề phần thưởng"} /><input required value={form.title} onChange={(event) => setForm({ ...form, title: event.target.value })} /></label>
             <label><SystemText message="Mô tả" /><textarea value={form.description} onChange={(event) => setForm({ ...form, description: event.target.value })} /></label>
             <div className="admin-tmi-form__split">
-              <label><SystemText message={"Loại"} /><select value={form.kind} onChange={(event) => setForm({ ...form, kind: event.target.value as RewardForm["kind"] })}><option value="gift"><SystemText message={"Quà tặng"} /></option><option value="voucher"><SystemText message={"Mã ưu đãi"} /></option><option value="course_access"><SystemText message={"Quyền truy cập khóa học"} /></option></select></label>
-              <label><SystemText message={"Chi phí GDS Point"} /><input required min="1" type="number" value={form.cost} onChange={(event) => setForm({ ...form, cost: event.target.value })} /></label>
-              <label><SystemText message={"Hạn mức"} /><input min="1" type="number" value={form.quota} onChange={(event) => setForm({ ...form, quota: event.target.value })} /></label>
+              <label><SystemText message={"Loại"} /><select value={form.kind} disabled={policyLocked} onChange={(event) => setForm({ ...form, kind: event.target.value as RewardForm["kind"] })}><option value="gift"><SystemText message={"Quà tặng"} /></option><option value="voucher"><SystemText message={"Mã ưu đãi"} /></option><option value="course_access"><SystemText message={"Quyền truy cập khóa học"} /></option></select></label>
+              <label><SystemText message={"Chi phí GDS Point"} /><input required min="1" type="number" value={form.cost} disabled={policyLocked} onChange={(event) => setForm({ ...form, cost: event.target.value })} /></label>
+              <label><SystemText message={"Hạn mức"} /><input min="1" type="number" value={form.quota} disabled={policyLocked} onChange={(event) => setForm({ ...form, quota: event.target.value })} /></label>
             </div>
             <div className="admin-tmi-form__split">
-              <label><SystemText message="Bắt đầu" /><input required type="datetime-local" value={form.startsAt} onChange={(event) => setForm({ ...form, startsAt: event.target.value })} /></label>
-              <label><SystemText message={"Kết thúc"} /><input required type="datetime-local" value={form.endsAt} onChange={(event) => setForm({ ...form, endsAt: event.target.value })} /></label>
-              <label><SystemText message="Trạng thái" /><select value={form.status} onChange={(event) => setForm({ ...form, status: event.target.value as TmiRewardStatus })}><option value="draft"><SystemText message={"Nháp"} /></option><option value="active"><SystemText message={"Đang bật"} /></option><option value="disabled"><SystemText message={"Đã tắt"} /></option><option value="expired"><SystemText message={"Hết hạn"} /></option></select></label>
+              <label><SystemText message="Bắt đầu" /><input required type="datetime-local" value={form.startsAt} disabled={policyLocked} onChange={(event) => setForm({ ...form, startsAt: event.target.value })} /></label>
+              <label><SystemText message={"Kết thúc"} /><input required type="datetime-local" value={form.endsAt} disabled={policyLocked} onChange={(event) => setForm({ ...form, endsAt: event.target.value })} /></label>
+              {selected ? <label><SystemText message="Trạng thái" /><select value={form.status} onChange={(event) => setForm({ ...form, status: event.target.value as TmiRewardStatus })}><option value="draft"><SystemText message={"Nháp"} /></option><option value="active"><SystemText message={"Đang bật"} /></option><option value="disabled"><SystemText message={"Đã tắt"} /></option><option value="expired"><SystemText message={"Hết hạn"} /></option></select></label> : <p>{t("Mục mới được lưu ở trạng thái nháp.", "New entries are saved as drafts.")}</p>}
             </div>
-            <label><SystemText message={"Siêu dữ liệu kho quà (JSON)"} /><small><SystemText message={"Không nhập secret hoặc dữ liệu thanh toán."} /></small><textarea value={form.inventoryMetadata} onChange={(event) => setForm({ ...form, inventoryMetadata: event.target.value })} /></label>
+            <label><SystemText message={"Siêu dữ liệu kho quà (JSON)"} /><small><SystemText message={"Không nhập secret hoặc dữ liệu thanh toán."} /></small><textarea value={form.inventoryMetadata} disabled={policyLocked} onChange={(event) => setForm({ ...form, inventoryMetadata: event.target.value })} /></label>
             <button className="admin-tmi-page__primary" disabled={saving || mutating} type="submit"><Save aria-hidden="true" /> {saving ? <SystemText message={"Đang lưu..."} /> : <SystemText message={"Lưu phần thưởng"} />}</button>
-          </form>
-        </section>
+          </fieldset></form>}
+
+
+        </AdminEditorPanel>}
       </div>
 
       <section className="admin-tmi-panel" aria-label={messageForUi("Điều chỉnh số dư GDS Point")}>
-        <div className="admin-tmi-panel__heading"><div><ShieldCheck aria-hidden="true" /><h2><SystemText message={"Điều chỉnh số dư"} /></h2></div><span>{t("Bắt buộc nhập lý do và mã điều chỉnh", "Reason and adjustment key are required")}</span></div>
+        <div className="admin-tmi-panel__heading"><div><ShieldCheck aria-hidden="true" /><h2><SystemText message={"Điều chỉnh số dư"} /></h2></div><button type="button" className="admin-tmi-page__primary" disabled={saving || mutating} onClick={() => { setError(null); setAdjustmentOpen(true); }}>{t("Điều chỉnh", "Adjust")}</button></div>
+        {adjustmentOpen && <AdminEditorPanel title={t("Điều chỉnh số dư", "Adjust balance")} busy={mutating} onClose={() => { setAdjustmentOpen(false); setError(null); }}>
+        {error && <p role="alert"><SystemText message={error} /></p>}
+        {success && <p role="status"><SystemText message={success} /></p>}
+        <p>{t("Bắt buộc nhập lý do và mã điều chỉnh", "Reason and adjustment key are required")}</p>
         <form className="admin-tmi-form admin-tmi-form--adjustment" onSubmit={adjustBalance}>
           <label><SystemText message={"Mã người dùng"} /><input required aria-label={messageForUi("User ID điều chỉnh")} value={adjustment.userId} onChange={(event) => setAdjustment({ ...adjustment, userId: event.target.value })} /></label>
           <label><SystemText message={"Số GDS Point"} /><input required min="1" type="number" value={adjustment.amount} onChange={(event) => setAdjustment({ ...adjustment, amount: event.target.value })} /></label>
@@ -236,6 +266,7 @@ export function AdminTmiManagementPage() {
           <label><SystemText message={"Lý do"} /><input required minLength={3} value={adjustment.reason} onChange={(event) => setAdjustment({ ...adjustment, reason: event.target.value })} /></label>
           <button className="admin-tmi-page__primary" disabled={saving || mutating} type="submit">{mutating ? <SystemText message={"Đang ghi..."} /> : <SystemText message={"Ghi điều chỉnh"} />}</button>
         </form>
+        </AdminEditorPanel>}
       </section>
 
       <div className="admin-tmi-page__history-grid">

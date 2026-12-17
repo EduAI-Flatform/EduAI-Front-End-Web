@@ -33,8 +33,9 @@ it("does not display history from a previously selected record", async () => {
  const first = new Promise<never>(resolve => { resolveFirst = resolve; });
  vi.mocked(adminScholarshipService.applications).mockImplementation(id => id === "first" ? first : Promise.resolve(history(id) as never));
  render(<AdminScholarshipManagementPage />);
- fireEvent.click(await screen.findByRole("button", { name: /FIRST-UX/ }));
- fireEvent.click(screen.getByRole("button", { name: /SECOND-UX/ }));
+ fireEvent.click(await screen.findByRole("button", { name: /^FIRST-UX/ }));
+ fireEvent.click(screen.getByRole("button", { name: "Đóng" }));
+ fireEvent.click(screen.getByRole("button", { name: /^SECOND-UX/ }));
  expect(await screen.findByText("second-user")).toBeInTheDocument();
  await act(async () => { resolveFirst(history("first") as never); });
  expect(screen.queryByText("first-user")).not.toBeInTheDocument();

@@ -210,6 +210,7 @@ export function AdminPlatformSettingsPage() {
                 }}
               >
                 {group === 'branding' ? <BrandSettingsEditor value={content as typeof DEFAULT_PLATFORM_SETTINGS.branding} disabled={busy} onChange={next => { setContent(next); setPreview(null); }} /> : group === 'membership' ? <MembershipPolicyForm
+                  key={selected?.id ?? "current"}
                   value={content as MembershipPolicyContent}
                   capabilities={state.cardServiceCapabilities}
                   disabled={busy}

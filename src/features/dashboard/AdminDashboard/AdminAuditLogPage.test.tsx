@@ -55,7 +55,7 @@ describe("AdminAuditLogPage", () => {
     expect(
       await screen.findByRole("heading", { name: "Nhật ký kiểm toán" }),
     ).toBeInTheDocument();
-    expect(screen.getByText("Platform Admin")).toBeInTheDocument();
+    expect(await screen.findByText("Platform Admin")).toBeInTheDocument();
     expect(
       within(screen.getByRole("table")).getByText("COURSE_PUBLISHED"),
     ).toBeInTheDocument();
